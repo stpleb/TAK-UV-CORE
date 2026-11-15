@@ -32,7 +32,11 @@ public final class RadioSurfaceCatalog {
             R.id.btn_packet_terminal,
             R.id.packet_terminal_section,
             R.id.section_initial_channel_setup,
-            R.id.section_field_extras
+            R.id.section_field_extras,
+            R.id.section_console_control,
+            R.id.section_console_channel,
+            R.id.section_console_stations,
+            R.id.header_uvpro_actions
     };
 
     public static final int[] MESH_SECTIONS = {
@@ -40,6 +44,7 @@ public final class RadioSurfaceCatalog {
             R.id.section_mesh_gps,
             R.id.row_mesh_transmit,
             R.id.section_meshcore,
+            R.id.header_mesh_actions,
             R.id.btn_mesh_node_settings
     };
 

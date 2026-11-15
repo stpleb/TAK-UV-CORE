@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Radio control card: settings (white). Solid cog. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M19.75,9.31L22.35,9.73L22.35,14.27L19.75,14.69L19.38,15.58L20.93,17.71L17.71,20.93L15.58,19.38L14.69,19.75L14.27,22.35L9.73,22.35L9.31,19.75L8.42,19.38L6.29,20.93L3.07,17.71L4.62,15.58L4.25,14.69L1.65,14.27L1.65,9.73L4.25,9.31L4.62,8.42L3.07,6.29L6.29,3.07L8.42,4.62L9.31,4.25L9.73,1.65L14.27,1.65L14.69,4.25L15.58,4.62L17.71,3.07L20.93,6.29L19.38,8.42ZM8.80,12.00a3.20,3.20 0 1 0 6.40,0a3.20,3.20 0 1 0 -6.40,0Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+</vector>

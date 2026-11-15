@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Console style (flat card / button). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="#FF2D2D2D" />
+    <solid android:color="#FF121614" />
     <stroke
-        android:width="2dp"
-        android:color="#FFFFEB3B" />
-    <corners android:radius="8dp" />
+        android:width="1dp"
+        android:color="#FF27302A" />
+    <corners android:radius="3dp" />
 </shape>

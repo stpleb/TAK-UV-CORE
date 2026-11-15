@@ -156,8 +156,8 @@ public class UVProDropDownReceiver extends DropDownReceiver
     private static final int COLOR_DIGITAL_SUBDUED = 0xFF2A5674; // Blue (subdued)
     private static final int COLOR_EDIT_SELECTION_BORDER = 0xFFFF9800; // Bright orange
     private static final int EDIT_SELECTION_STROKE_DP = 3;
-    /** Corner radius for pill-shaped buttons (matches bg_uvpro_pill_button.xml). */
-    private static final int PILL_CORNER_RADIUS_DP = 20;
+    /** Corner radius for panel buttons (matches bg_uvpro_pill_button.xml, console style). */
+    private static final int PILL_CORNER_RADIUS_DP = 3;
     private static final int COLOR_TX_HIGHLIGHT = 0xFFFF1744; // Bright red
     private static final int COLOR_TX_STROKE = 0xFFFFFFFF; // White stroke
     /** Primary full-width pill buttons (beacon settings, plugin settings, etc.). */
@@ -424,6 +424,7 @@ public class UVProDropDownReceiver extends DropDownReceiver
     private boolean repeaterLoadArmed = false;
     /** Repeater directory, RF relay mesh and hold-to-talk section. */
     private com.uvpro.plugin.ui.FieldExtrasController fieldExtras;
+    private com.uvpro.plugin.ui.ConsoleController console;
     private String repeaterLoadArmedUid;
     private UVProRadioControlManager.RepeaterSpec repeaterLoadArmedSpec;
     private boolean digitalOnlyArmed = false;
@@ -1693,6 +1694,30 @@ public class UVProDropDownReceiver extends DropDownReceiver
             fieldExtras.setRadioControlManager(radioControlManager);
         }
         fieldExtras.bind(rootView, this::getId);
+        console = new com.uvpro.plugin.ui.ConsoleController(this::appendLog,
+                new com.uvpro.plugin.ui.ConsoleController.RadioHost() {
+                    @Override
+                    public String[] vfo(boolean b) {
+                        return consoleVfo(b);
+                    }
+
+                    @Override
+                    public boolean activeIsB() {
+                        return activeVfoB;
+                    }
+
+                    @Override
+                    public void stepChannel(int delta) {
+                        stepActiveChannel(delta);
+                    }
+
+                    @Override
+                    public View createRepeaterView(Runnable onDone) {
+                        return fieldExtras != null ? fieldExtras.createDirectoryView(onDone)
+                                : null;
+                    }
+                });
+        console.bind(rootView, this::getId);
 
         if (btnLoadSelectedRepeater != null) {
             btnLoadSelectedRepeater.setOnClickListener(v -> armSelectedRepeaterLoad());
@@ -4272,7 +4297,7 @@ public class UVProDropDownReceiver extends DropDownReceiver
     }
 
     private void scrollToMeshChatSection() {
-        if (!(rootView instanceof ScrollView)) {
+        if (rootView == null) {
             return;
         }
         View target = meshChannelLogText != null ? meshChannelLogText : stripMeshChannels;
@@ -4282,7 +4307,12 @@ public class UVProDropDownReceiver extends DropDownReceiver
         if (target == null) {
             return;
         }
-        ScrollView scroll = (ScrollView) rootView;
+        // Restored chat on panel open: scroll the MESH page but do not switch tabs.
+        ScrollView scroll = console != null ? console.scrollerFor(target, false)
+                : consoleScrollerFor(target);
+        if (scroll == null) {
+            return;
+        }
         final View scrollTarget = target;
         scroll.post(() -> {
             int y = 0;
@@ -9208,6 +9238,70 @@ public class UVProDropDownReceiver extends DropDownReceiver
         }, "uvpro-dual-watch").start();
     }
 
+    /** Console: {@code {"CH 03", rxMHz, txMHz, name}} for VFO A or B, or null. */
+    private String[] consoleVfo(boolean b) {
+        int ch = b ? lastChannelB : lastChannelA;
+        if (ch < 0 || btManager == null || !btManager.isConnected()) {
+            return null;
+        }
+        double rx = resolveChannelRxMHz(ch);
+        double tx = 0;
+        String name = "";
+        if (lastSnapshot != null && lastSnapshot.channels != null
+                && ch < lastSnapshot.channels.length && lastSnapshot.channels[ch] != null) {
+            UVProRadioControlManager.ChannelSummary c = lastSnapshot.channels[ch];
+            tx = c.txFreqMHz > 0 ? c.txFreqMHz : rx;
+            if (c.name != null) {
+                name = c.name.trim();
+            }
+        }
+        return new String[]{
+                String.format(Locale.US, "CH %02d", displayChannelNumber(ch)),
+                rx > 0 ? String.format(Locale.US, "%.4f", rx) : "",
+                tx > 0 ? String.format(Locale.US, "%.4f", tx) : "",
+                name
+        };
+    }
+
+    /**
+     * Console CONTROL tab up/down: next programmed channel on the active VFO. Refuses while a
+     * repeater load, digital-only change or digital edit is armed, because
+     * {@link #applyChannelSelection} would program that into the channel instead.
+     */
+    private void stepActiveChannel(int delta) {
+        Context ctx = getMapView().getContext();
+        if (radioControlManager == null || btManager == null || !btManager.isConnected()) {
+            Toast.makeText(ctx, "Connect the UV-PRO first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (repeaterLoadArmed || digitalOnlyArmed || channelTargetDigital) {
+            Toast.makeText(ctx, "Finish or cancel the armed channel action on the CHANNEL tab first.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (lastSnapshot == null || lastSnapshot.channels == null
+                || lastSnapshot.channels.length == 0) {
+            Toast.makeText(ctx, "Channel list not read from the radio yet.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int count = lastSnapshot.channels.length;
+        int current = activeVfoB ? lastChannelB : lastChannelA;
+        if (current < 0 || current >= count) {
+            current = delta > 0 ? -1 : 0;
+        }
+        for (int i = 1; i <= count; i++) {
+            int next = Math.floorMod(current + delta * i, count);
+            UVProRadioControlManager.ChannelSummary c = lastSnapshot.channels[next];
+            if (c != null && (c.rxFreqMHz > 0 || c.txFreqMHz > 0)) {
+                applyChannelSelection(next);
+                return;
+            }
+        }
+        Toast.makeText(ctx, "No other programmed channels in this group.",
+                Toast.LENGTH_SHORT).show();
+    }
+
     private void applyChannelSelection(int channelId) {
         if (radioControlManager == null) {
             return;
@@ -10100,10 +10194,10 @@ public class UVProDropDownReceiver extends DropDownReceiver
     }
 
     private void scrollToPacketTerminalSection() {
-        if (!(rootView instanceof ScrollView) || packetTerminalSection == null) {
+        ScrollView scroll = consoleScrollerFor(packetTerminalSection);
+        if (scroll == null) {
             return;
         }
-        ScrollView scroll = (ScrollView) rootView;
         scroll.post(() -> {
             int y = 0;
             View cursor = packetTerminalSection;
@@ -10128,11 +10222,25 @@ public class UVProDropDownReceiver extends DropDownReceiver
         getMapView().postDelayed(this::scrollToRepeaterLoadSection, 1800L);
     }
 
+    /**
+     * The panel is a tabbed console: each tab page is its own ScrollView. Shows the tab that
+     * holds {@code target} and returns its scroller, or {@code null}.
+     */
+    private ScrollView consoleScrollerFor(View target) {
+        if (target == null || rootView == null) {
+            return null;
+        }
+        if (console != null) {
+            return console.reveal(target);
+        }
+        return rootView instanceof ScrollView ? (ScrollView) rootView : null;
+    }
+
     private void scrollDropdownToView(View target, int topInsetDp) {
-        if (!(rootView instanceof ScrollView) || target == null) {
+        ScrollView scroll = consoleScrollerFor(target);
+        if (scroll == null) {
             return;
         }
-        ScrollView scroll = (ScrollView) rootView;
         if (scroll.getChildCount() <= 0) {
             return;
         }
@@ -10381,7 +10489,10 @@ public class UVProDropDownReceiver extends DropDownReceiver
             @Override
             public View getView(int pos, View cv, ViewGroup parent) {
                 TextView tv = (TextView) super.getView(pos, cv, parent);
-                bindRadioPickerRow(tv, names[pos], dotColors[pos]);
+                String address = pos < foundDevices.size()
+                        ? foundDevices.get(pos).getAddress() : null;
+                bindRadioPickerRow(tv, address == null ? names[pos]
+                        : names[pos] + "\n" + address, dotColors[pos]);
                 return tv;
             }
         };
@@ -10389,7 +10500,7 @@ public class UVProDropDownReceiver extends DropDownReceiver
         try {
             dismissRadioPickerDialog();
             radioPickerDialog = new AlertDialog.Builder(ctx)
-                    .setTitle("Select Radio")
+                    .setTitle("Select Paired Radio")
                     // Do not combine setMessage + setAdapter — on many builds the list height collapses to zero.
                     .setAdapter(adapter, (dialog, which) -> {
                         BluetoothDevice selected = foundDevices.get(which);

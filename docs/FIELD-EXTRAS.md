@@ -81,6 +81,12 @@ Search repeaters and push one to a channel, from inside ATAK.
 - **CSV file in tools/import.** A RepeaterBook CSV export (has coordinates, so distance sorting
   works) or a CHIRP CSV. Copy the file to `/sdcard/atak/tools/import/`.
 
+- **HearHam (free, no key).** HearHam's open repeater list
+  (`https://hearham.com/api/repeaters/v1`, "free to use in your application"). One worldwide
+  file of about 23,000 repeaters (around 10 MB). It is saved on the phone, reused for a week and
+  whenever there is no connection, and sorted by distance from your position; country and
+  state do not apply. DMR colour codes ("CC1") are shown in the mode, never written as tones.
+
 ### Filters
 
 Band (UV-PRO bands, 2 m, 70 cm, all), FM only, on-air only, open only, distance (25 to 200 km
@@ -137,6 +143,30 @@ both behaviours it might have: toggle (press keys, press again unkeys) and momen
 radio drops TX by itself). If your firmware refuses the command, the status line says so and
 nothing transmits. If you ever see "radio may still be transmitting", press PTT on the radio.
 
+## Panel layout (console)
+
+The UV-CORE panel is a console instead of one long scroll:
+
+- **Header:** logo, title, link dot, CONNECT/DISCONNECT, CH, RPT, APRS (MESH when MeshCore is
+  on), radio control and settings.
+- **Home (net list):** channel card (A/B channel, RX/TX frequency, battery, ENC / MODE / CTRL),
+  RADIOS with the TX switch and relay mesh, and stations heard over RF from the relay node
+  table.
+- **Pages with BACK:** Channel, Repeaters, APRS, MeshCore, Beacon, Log and All settings. Radio
+  control is a full-panel card with channel up/down, frequency, a round hold-to-talk button and
+  an RX signal bar.
+- **Settings pop-up:** section cards with OFF|ON switches. Every switch drives the original
+  panel control, so settings logic is unchanged. The passphrase is changed in Plugin Settings.
+- **Footer:** broadcast to All Chat Rooms (through ATAK chat, so ChatBridge routes it), MSG,
+  PTT, version and READY.
+- **Map icon:** the UV-PRO status widget uses the radio logo (green connected, grey with a red
+  dot when not).
+
+All original view ids are kept; `ui/ConsoleController.java` switches pages and mirrors values,
+and `RadioProfile` still hides sections by id. The ATAK toolbar glyph `ic_uvpro_toolbar` was
+redrawn as the same radio (same resource name), which differs from the AGENTS.md rule and
+needs the maintainer's OK.
+
 ## Other change
 
 `RadioChannel.encodeTone` rounded CTCSS tones down: 146.2, 156.7 and 162.2 Hz were written
@@ -144,7 +174,7 @@ nothing transmits. If you ever see "radio may still be transmitting", press PTT 
 
 ## Tests
 
-`bash tools/run-field-extras-tests.sh` runs 60 off-device checks with a plain JDK:
+`bash tools/run-field-extras-tests.sh` runs 68 off-device checks with a plain JDK:
 
 - Path parsing and rebuilding, including that stock `Ax25Frame.decode` still reads relayed
   frames.

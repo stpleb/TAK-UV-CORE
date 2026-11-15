@@ -1,1664 +1,2397 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- UV-CORE panel, console layout. Header with actions, a BACK bar for sub-pages, one page
+     at a time (home is the net list), and a fixed broadcast / PTT footer. Every original
+     section keeps its id; ConsoleController switches pages and RadioProfile still hides
+     sections by id. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/console_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF1B1B1B"
-    android:padding="8dp">
+    android:orientation="vertical"
+    android:background="#FF0B0E0C">
 
+    <!-- ==================== CONSOLE HEADER ==================== -->
     <LinearLayout
+        android:id="@+id/console_header"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#FF101411"
+        android:paddingStart="8dp"
+        android:paddingEnd="4dp">
 
-        <!-- Header -->
+        <View
+            android:layout_width="3dp"
+            android:layout_height="22dp"
+            android:background="#FF4CAF50" />
+
+        <ImageView
+            android:id="@+id/console_logo"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="6dp"
+            android:src="@drawable/ic_console_radio"
+            android:contentDescription="UV-CORE" />
+
         <TextView
             android:id="@+id/header_title"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="5dp"
             android:text="UV-CORE"
             android:textColor="#FFFFFFFF"
-            android:textSize="18sp"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:paddingBottom="2dp" />
+            android:fontFamily="monospace"
+            android:letterSpacing="0.08"
+            android:singleLine="true"
+            android:ellipsize="end" />
 
         <TextView
-            android:id="@+id/header_version"
-            android:layout_width="match_parent"
+            android:id="@+id/console_link_state"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="v1.8.0"
-            android:textColor="#FF888888"
-            android:textSize="11sp"
-            android:paddingBottom="8dp" />
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="4dp"
+            android:text="&#9679;"
+            android:textColor="#FFE57373"
+            android:textSize="11sp" />
 
-        <!-- ==================== CONNECTION ==================== -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_connection_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="CONNECTION"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <!-- radio-surface: uvpro -->
-            <LinearLayout
-                android:id="@+id/section_uvpro_connection"
-                android:tag="radio:uvpro"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <View
-                    android:id="@+id/status_dot"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:background="#FFFF0000"
-                    android:layout_marginEnd="8dp" />
-
-                <TextView
-                    android:id="@+id/status_text"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Disconnected"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/uvpro_connection_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:text="UV-PRO Connection"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/device_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/device_name"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text=""
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="12sp" />
-
-                <ImageView
-                    android:id="@+id/uvpro_battery_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="10dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="UV-PRO battery"
-                    android:src="@drawable/ic_mesh_battery"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/uvpro_battery_pct"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text=""
-                    android:textColor="#FF4CAF50"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="8dp">
-
-                <Button
-                    android:id="@+id/btn_scan"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Scan and Connect"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_uvpro_connection_button" />
-
-                <Button
-                    android:id="@+id/btn_disconnect"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="DISCONNECT"
-                    android:enabled="false"
-                    android:background="@drawable/bg_uvpro_connection_button" />
-            </LinearLayout>
-            </LinearLayout>
-
-            <!-- radio-surface: mesh -->
-            <LinearLayout
-                android:id="@+id/section_mesh_connection"
-                android:tag="radio:mesh"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="10dp">
-
-                <View
-                    android:id="@+id/mesh_status_dot"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:background="#FFFF0000"
-                    android:layout_marginEnd="8dp" />
-
-                <TextView
-                    android:id="@+id/mesh_status_text"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Disconnected"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/mesh_connection_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="end"
-                    android:text="MeshCore Connection"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/mesh_device_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="2dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/mesh_device_name"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text=""
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="12sp" />
-
-                <ImageView
-                    android:id="@+id/mesh_battery_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="10dp"
-                    android:layout_marginStart="8dp"
-                    android:contentDescription="Mesh node battery"
-                    android:src="@drawable/ic_mesh_battery"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/mesh_battery_pct"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text=""
-                    android:textColor="#FF4CAF50"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="8dp">
-
-                <Button
-                    android:id="@+id/btn_mesh_scan"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Scan and Connect"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_uvpro_connection_button" />
-
-                <Button
-                    android:id="@+id/btn_mesh_disconnect"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="DISCONNECT"
-                    android:enabled="false"
-                    android:background="@drawable/bg_uvpro_connection_button" />
-            </LinearLayout>
-            </LinearLayout>
-
-            <!-- radio-surface: mesh -->
-            <LinearLayout
-                android:id="@+id/section_mesh_gps"
-                android:tag="radio:mesh"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/row_augment_gps_from_meshcore"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Augment GPS from MeshCore"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_augment_gps_from_meshcore"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:enabled="false" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_update_gps_from_meshcore"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Update GPS from MeshCore"
-                android:enabled="false"
-                android:background="@drawable/bg_uvpro_connection_button" />
-            </LinearLayout>
-
-            <!-- radio-surface: uvpro -->
-            <LinearLayout
-                android:id="@+id/section_uvpro_gps"
-                android:tag="radio:uvpro"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="10dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Augment GPS from Radio"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_augment_gps_from_radio"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:enabled="false" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="2 minute update interval. Off to conserve battery."
-                android:textColor="#FF888888"
-                android:textSize="10sp"
-                android:paddingTop="2dp"
-                android:paddingBottom="4dp" />
-
-            <Button
-                android:id="@+id/btn_update_gps_from_radio"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Update GPS from Radio"
-                android:enabled="false"
-                android:background="@drawable/bg_uvpro_connection_button" />
-            </LinearLayout>
-
-            <!-- radio-surface: shared. Radio silence follows whichever radio is still shown. -->
-            <LinearLayout
-                android:id="@+id/section_station_identity"
-                android:tag="radio:shared"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <Button
-                android:id="@+id/btn_radio_silence"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:text="Long Press for Radio Silence"
-                android:background="@drawable/bg_uvpro_channel_button" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="8dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Callsign:"
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_callsign"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="OPENRL"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="2dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Team:"
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_team_color"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Cyan"
-                    android:textColor="#FF00BCD4"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="2dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Contacts:"
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_contacts"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="0 active"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingTop="2dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Packets TX / RX:"
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_packets"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="0 / 0"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="ENCRYPTION"
-                android:textColor="#FFFF9800"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingTop="10dp"
-                android:paddingBottom="4dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="AES-256-GCM encryption"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_encryption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="false" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/text_encryption_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Shared secret is configured in Tool Preferences"
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingTop="4dp" />
-            </LinearLayout>
-
-        </LinearLayout>
+        <Button
+            android:id="@+id/console_btn_connect"
+            style="@style/UvproConsoleHeaderAction"
+            android:background="@drawable/bg_console_button"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:text="CONNECT" />
 
         <!-- radio-surface: uvpro -->
-        <!-- ==================== CHANNEL CONTROL ==================== -->
         <LinearLayout
-            android:id="@+id/section_channel_control"
+            android:id="@+id/header_uvpro_actions"
             android:tag="radio:uvpro"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <Button
+                android:id="@+id/console_btn_ch"
+                style="@style/UvproConsoleHeaderAction"
+                android:text="CH" />
+
+            <Button
+                android:id="@+id/btn_repeater_directory"
+                style="@style/UvproConsoleHeaderAction"
+                android:text="RPT" />
+
+            <Button
+                android:id="@+id/console_btn_aprs"
+                style="@style/UvproConsoleHeaderAction"
+                android:text="APRS" />
+        </LinearLayout>
+
+        <!-- radio-surface: mesh -->
+        <LinearLayout
+            android:id="@+id/header_mesh_actions"
+            android:tag="radio:mesh"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <Button
+                android:id="@+id/console_btn_mesh"
+                style="@style/UvproConsoleHeaderAction"
+                android:text="MESH" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/console_btn_control"
+            style="@style/UvproConsoleIconButton"
+            android:src="@drawable/ic_console_expand"
+            android:contentDescription="Radio control" />
+
+        <ImageButton
+            android:id="@+id/console_btn_settings"
+            style="@style/UvproConsoleIconButton"
+            android:src="@drawable/ic_console_gear"
+            android:contentDescription="Settings" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/console_header_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FF263029" />
+
+    <!-- ==================== SUB-PAGE BAR: BACK + title ==================== -->
+    <LinearLayout
+        android:id="@+id/console_subheader"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:background="#FF0E1210"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/console_btn_back"
+            style="@style/UvproConsoleHeaderAction"
+            android:background="@drawable/bg_console_button"
+            android:layout_marginStart="0dp"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:text="&#8592; BACK" />
+
+        <View
+            android:layout_width="3dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="10dp"
+            android:background="#FF4CAF50" />
+
+        <TextView
+            android:id="@+id/console_subheader_title"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_channel_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
+            android:layout_weight="1"
+            android:layout_marginStart="7dp"
+            android:text=""
+            android:textColor="#FFE6ECE7"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.14"
+            android:singleLine="true" />
+
+        <!-- Repeaters page only: folds the search form. -->
+        <TextView
+            android:id="@+id/console_subheader_action"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="bottom|end"
+            android:paddingBottom="6dp"
+            android:paddingStart="8dp"
+            android:text="&#9650; SEARCH"
+            android:textColor="#FF5BD34A"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.14"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- ==================== PAGES ==================== -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ScrollView
+            android:id="@+id/console_page_radio"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/repeater_load_scroll_anchor"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="CHANNEL CONTROL"
-                    android:textColor="#FF00BCD4"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:paddingBottom="4dp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Selected Repeater"
-                    android:textColor="#FFAAAAAA"
-                    android:textSize="11sp"
-                    android:paddingTop="4dp" />
-
-                <TextView
-                    android:id="@+id/text_selected_repeater"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="None selected"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="12sp"
-                    android:paddingTop="2dp"
-                    android:paddingBottom="6dp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingBottom="8dp">
-
-                    <Button
-                        android:id="@+id/btn_load_selected_repeater"
-                        style="@style/UvproPillButton.Beacon"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Load Selected Repeater"
-                        android:enabled="false"
-                        android:background="@drawable/bg_uvpro_channel_button" />
-                </LinearLayout>
-
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="4dp">
-
-                <Button
-                    android:id="@+id/btn_tx_power"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="TX Power LOW"
-                    android:enabled="false"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Enable Dual Watch"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp"
-                    android:layout_marginEnd="8dp"
-                    android:gravity="end" />
-
-                <Switch
-                    android:id="@+id/switch_dual_watch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:showText="false"
-                    android:textColor="#FFFFFFFF"
-                    android:switchMinWidth="56dp"
-                    android:contentDescription="Dual watch radio switch" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="2dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="RX Signal:"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_receive_rssi"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="—"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp"
-                    android:minWidth="48dp"
-                    android:gravity="end" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/rssi_meter_block"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginBottom="6dp"
-                android:visibility="gone">
+                android:padding="8dp">
 
-                <FrameLayout
-                    android:id="@+id/frame_receive_rssi"
+                <!-- ==================== NET LIST: CHANNEL CARD (UV-PRO) ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_console_channel"
+                    android:tag="radio:uvpro"
                     android:layout_width="match_parent"
-                    android:layout_height="18dp">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_console_card"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:layout_marginBottom="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            style="@style/UvproConsoleLabel"
+                            android:layout_width="64dp"
+                            android:text="CHANNEL" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/console_vfo_a"
+                                style="@style/UvproConsoleReadout"
+                                android:textSize="15sp"
+                                android:text="A&#9654; CH --" />
+
+                            <TextView
+                                android:id="@+id/console_vfo_b"
+                                style="@style/UvproConsoleReadout"
+                                android:textSize="15sp"
+                                android:text="B: CH --" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/console_freqs"
+                        style="@style/UvproConsoleReadout"
+                        android:layout_marginTop="4dp"
+                        android:textSize="12sp"
+                        android:textColor="#FFE6ECE7"
+                        android:text="RX A&#9654;---.----  B:---.----  TX A&#9654;---.----  B:---.----  BAT --" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="4dp">
+
+                        <TextView
+                            android:id="@+id/console_device"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="NO RADIO"
+                            android:textColor="#FF5F6A62"
+                            android:textSize="9sp"
+                            android:fontFamily="monospace"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <TextView
+                            android:id="@+id/console_chip_enc"
+                            style="@style/UvproConsoleChip"
+                            android:text="ENC OFF" />
+
+                        <TextView
+                            android:id="@+id/console_chip_mode"
+                            style="@style/UvproConsoleChip"
+                            android:text="MODE IDLE" />
+
+                        <TextView
+                            android:id="@+id/console_chip_channels"
+                            style="@style/UvproConsoleChip"
+                            android:layout_marginEnd="0dp"
+                            android:background="@drawable/bg_console_chip_accent"
+                            android:textColor="#FFE0C45C"
+                            android:text="CTRL" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ==================== NET LIST: RADIOS (UV-PRO) ==================== -->
+                <!-- Stations heard over RF (relay mesh node table), TX enable and relay. -->
+                <LinearLayout
+                    android:id="@+id/section_console_stations"
+                    android:tag="radio:uvpro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            style="@style/UvproConsoleHeader"
+                            android:layout_width="wrap_content"
+                            android:text="RADIOS" />
+
+                        <TextView
+                            android:id="@+id/console_radios_menu"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:gravity="center"
+                            android:text="&#8801;"
+                            android:textColor="#FFB8C4BC"
+                            android:textSize="18sp" />
+
+                        <TextView
+                            android:id="@+id/console_toggle_tx"
+                            style="@style/UvproConsoleToggle"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="TX" />
+
+                        <Button
+                            android:id="@+id/btn_relay_mesh"
+                            style="@style/UvproConsoleToggle"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="6dp"
+                            android:text="RELAY OFF" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/console_station_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/console_station_empty"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="8dp"
+                        android:paddingStart="4dp"
+                        android:text="No radios heard yet. UV-CORE stations appear here when heard over RF."
+                        android:textColor="#FF6F7A72"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/console_station_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+
+        <ScrollView
+            android:id="@+id/console_page_control"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp">
+
+                <!-- ==================== RADIO CONTROL (UV-PRO) ==================== -->
+                <!-- Compact control card: ConsoleController hides the header, BACK bar and
+                     footer while this page is shown. -->
+                <LinearLayout
+                    android:id="@+id/section_console_control"
+                    android:tag="radio:uvpro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_ctrl_card"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="34dp"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <View
+                            android:layout_width="3dp"
+                            android:layout_height="14dp"
+                            android:background="#FFD4E62A" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="7dp"
+                            android:text="RADIO CONTROL"
+                            android:textColor="#FFC8CCD0"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.14"
+                            android:singleLine="true" />
+
+                        <TextView
+                            android:id="@+id/console_control_link"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0 RADIOS  &#9679; OFFLINE"
+                            android:textColor="#FFC8CCD0"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.1" />
+
+                        <ImageButton
+                            android:id="@+id/console_control_settings"
+                            style="@style/UvproConsoleIconButton"
+                            android:layout_marginStart="6dp"
+                            android:src="@drawable/ic_console_gear_white"
+                            android:contentDescription="Settings" />
+                    </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:background="@drawable/rssi_meter_track" />
-
-                    <View
-                        android:id="@+id/view_receive_rssi_fill_green"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:background="#FF4CAF50" />
-
-                    <View
-                        android:id="@+id/view_receive_rssi_fill_red"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:background="#FFF44336"
-                        android:visibility="gone" />
-                </FrameLayout>
-
-                <FrameLayout
-                    android:id="@+id/frame_receive_rssi_scale"
-                    android:layout_width="match_parent"
-                    android:layout_height="24dp"
-                    android:layout_marginTop="3dp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="6dp">
-
-                <Button
-                    android:id="@+id/btn_channel_group"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp"
-                    android:minWidth="0dp"
-                    android:maxLines="2"
-                    android:lineSpacingExtra="2dp"
-                    android:gravity="center"
-                    android:text="Group&#10;1"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-
-                <Button
-                    android:id="@+id/btn_import_channels"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp"
-                    android:minWidth="0dp"
-                    android:maxLines="2"
-                    android:lineSpacingExtra="2dp"
-                    android:gravity="center"
-                    android:text="Import\nChannels"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-
-                <Button
-                    android:id="@+id/btn_export_channels"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp"
-                    android:minWidth="0dp"
-                    android:maxLines="2"
-                    android:lineSpacingExtra="2dp"
-                    android:gravity="center"
-                    android:text="Export\nChannels"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Long Press to Switch TX Channel"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp"
-                    android:gravity="start|center_vertical" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <Switch
-                        android:id="@+id/switch_digital_edit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:checked="false"
-                        android:showText="false"
-                        android:textColor="#FFFFFFFF"
-                        android:switchMinWidth="56dp"
-                        android:contentDescription="Enable digital channel editing" />
+                        android:layout_height="1dp"
+                        android:layout_marginTop="2dp"
+                        android:background="#FF4A5057" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="Enable Digital Edit"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="13sp" />
+                        android:layout_marginTop="8dp"
+                        android:text="CHANNEL"
+                        android:textColor="#FFB4B9BE"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:fontFamily="monospace"
+                        android:letterSpacing="0.14" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+
+                                <TextView
+                                    android:id="@+id/console_control_channel"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="CH --"
+                                    android:textColor="#FFFFFFFF"
+                                    android:textSize="36sp"
+                                    android:fontFamily="sans-serif-light"
+                                    android:singleLine="true" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:orientation="vertical">
+
+                                    <Button
+                                        android:id="@+id/console_btn_ch_up"
+                                        style="@style/UvproConsoleStepButton"
+                                        android:background="@drawable/bg_ctrl_up"
+                                        android:text="&#9650;" />
+
+                                    <Button
+                                        android:id="@+id/console_btn_ch_down"
+                                        style="@style/UvproConsoleStepButton"
+                                        android:layout_marginTop="6dp"
+                                        android:background="@drawable/bg_ctrl_down"
+                                        android:text="&#9660;" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/console_control_freq"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="---.---- MHz"
+                                android:textColor="#FFE3E85A"
+                                android:textSize="19sp"
+                                android:textStyle="bold"
+                                android:fontFamily="monospace"
+                                android:singleLine="true" />
+
+                            <TextView
+                                android:id="@+id/console_control_name"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btn_console_tx"
+                            android:layout_width="124dp"
+                            android:layout_height="124dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bg_console_tx"
+                            android:text="TX"
+                            android:textColor="#FFD4E62A"
+                            android:textSize="20sp"
+                            android:textAllCaps="false"
+                            android:elevation="0dp"
+                            android:stateListAnimator="@null" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="10dp">
+
+                        <TextView
+                            android:layout_width="30dp"
+                            android:layout_height="wrap_content"
+                            android:text="RX"
+                            android:textColor="#FFD4E62A"
+                            android:textSize="9sp"
+                            android:textStyle="bold"
+                            android:fontFamily="monospace"
+                            android:letterSpacing="0.12" />
+
+                        <LinearLayout
+                            android:id="@+id/console_rx_bar"
+                            android:layout_width="0dp"
+                            android:layout_height="18dp"
+                            android:layout_weight="1"
+                            android:orientation="horizontal" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="12dp">
+
+                    <Button
+                        android:id="@+id/console_btn_go_stations"
+                        style="@style/UvproCtrlButton"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:text="RADIOS" />
+                    <Button
+                        android:id="@+id/console_btn_go_rpt"
+                        style="@style/UvproCtrlButton"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="RPT" />
+                    <Button
+                        android:id="@+id/console_btn_go_channel"
+                        style="@style/UvproCtrlButton"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="CH" />
+                    <Button
+                        android:id="@+id/console_btn_go_aprs"
+                        style="@style/UvproCtrlButton"
+                        android:layout_width="0dp"
+                        android:layout_height="38dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="APRS" />
+                    </LinearLayout>
                 </LinearLayout>
+
             </LinearLayout>
+        </ScrollView>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="8dp">
 
-                <Button
-                    android:id="@+id/btn_vfo_a"
-                    style="@style/UvproPillButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="A: CH--"
-                    android:textSize="15sp"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="10dp"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-
-                <Button
-                    android:id="@+id/btn_vfo_b"
-                    style="@style/UvproPillButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="B: CH--"
-                    android:textSize="15sp"
-                    android:gravity="start|center_vertical"
-                    android:paddingStart="10dp"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_uvpro_channel_button"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/btn_digital"
-                    style="@style/UvproPillButton"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Digital"
-                    android:textSize="15sp"
-                    android:background="@drawable/bg_uvpro_channel_button" />
-            </LinearLayout>
-
-            <GridLayout
-                android:id="@+id/grid_channels"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:columnCount="5"
-                android:useDefaultMargins="true" />
-
-            <Button
-                android:id="@+id/btn_digital_only_mode"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="DIGITAL ONLY MODE"
-                android:enabled="false"
-                android:background="@drawable/bg_uvpro_channel_button" />
-        </LinearLayout>
-
-        <!-- radio-surface: mixed. Children are tagged mesh, uvpro, or shared. -->
-        <!-- ==================== TRANSMIT SELECTION ==================== -->
-        <LinearLayout
-            android:id="@+id/section_transmit"
+        <ScrollView
+            android:id="@+id/console_page_channel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_transmit_gps_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="TRANSMIT SELECTION"
-                android:textColor="#FFCE93D8"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
 
             <LinearLayout
-                android:id="@+id/row_mesh_transmit"
-                android:tag="radio:mesh"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ATAK MeshCore Transmit"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_transmit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/row_uvpro_transmit"
-                android:tag="radio:uvpro"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ATAK UV-PRO Transmit"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_uvpro_transmit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/row_wifi_transmit"
-                android:tag="radio:shared"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="ATAK WIFI Transmit"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_wifi_transmit"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- radio-surface: shared -->
-        <!-- ==================== BEACON (interval display) ==================== -->
-        <LinearLayout
-            android:id="@+id/section_beacon"
-            android:tag="radio:shared"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_beacon_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="BEACON"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <Button
-                android:id="@+id/btn_send_beacon"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Send Beacon"
-                android:background="@drawable/bg_uvpro_beacon_button" />
-
-            <Button
-                android:id="@+id/btn_send_ping"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Send Ping"
-                android:background="@drawable/bg_uvpro_beacon_button" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Smart Beacon"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_smart_beacon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Adapts beacon rate to speed and heading changes."
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingTop="2dp"
-                android:paddingBottom="4dp" />
-
-            <LinearLayout
-                android:id="@+id/row_beacon_interval"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="8dp">
-
-                <TextView
-                    android:id="@+id/text_gps_beacon_interval_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="GPS Beacon Interval"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/text_beacon_interval"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="60s"
-                    android:textColor="#FF00BCD4"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_manage_plugin_beacon_settings"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Beacon Settings"
-                android:background="@drawable/bg_uvpro_beacon_button" />
-        </LinearLayout>
-
-        <!-- radio-surface: uvpro -->
-        <!-- ==================== APRS ==================== -->
-        <LinearLayout
-            android:id="@+id/section_aprs"
-            android:tag="radio:uvpro"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_aprs_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="APRS"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <Button
-                android:id="@+id/btn_aprs_beacon_arm"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
-                android:text="Long Press for APRS Beacon"
-                android:background="@drawable/bg_uvpro_aprs_button" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="APRS Beaconing will follow ATAK Beacon Settings"
-                android:textColor="#FFB0BEC5"
-                android:textSize="11sp"
-                android:paddingBottom="4dp" />
-
-            <TextView
-                android:id="@+id/text_aprs_status_call"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Call: (not set)"
-                android:textColor="#FFCCCCCC"
-                android:textSize="12sp"
-                android:paddingTop="4dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Icon:"
-                    android:textColor="#FFCCCCCC"
-                    android:textSize="12sp"
-                    android:paddingEnd="8dp" />
-
-                <ImageView
-                    android:id="@+id/image_aprs_status_icon"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="APRS icon preview"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/text_aprs_status_icon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="(not set)"
-                    android:textColor="#FF888888"
-                    android:textSize="12sp"
-                    android:paddingStart="4dp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/text_aprs_status_message"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="APRS Message: No Message"
-                android:textColor="#FFCCCCCC"
-                android:textSize="12sp"
-                android:paddingTop="2dp"
-                android:paddingBottom="4dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Disable ATAK traffic"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_aprs_disable_atak"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="When off, ATAK (UV-PRO) beacons share the GPS beacon timer; ATAK traffic wins if both are due."
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingBottom="6dp" />
-
-            <Button
-                android:id="@+id/btn_send_aprs_beacon"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Send APRS Beacon"
-                android:background="@drawable/bg_uvpro_aprs_button" />
-
-            <Button
-                android:id="@+id/btn_clear_aprs_contacts"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Clear all APRS contacts"
-                android:background="@drawable/bg_uvpro_aprs_button" />
-
-            <Button
-                android:id="@+id/btn_edit_aprs_settings"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Edit APRS Settings"
-                android:background="@drawable/bg_uvpro_aprs_button" />
-        </LinearLayout>
-
-        <!-- radio-surface: mesh -->
-        <!-- ==================== MESHCORE ==================== -->
-        <LinearLayout
-            android:id="@+id/section_meshcore"
-            android:tag="radio:mesh"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@drawable/bg_uvpro_mesh_section"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="MESHCORE"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Show Repeaters"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_show_repeaters"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Show Nodes"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_show_nodes"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Send Postion With Advert"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_send_position_with_advert"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:id="@+id/text_mesh_use_callsign_location"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Use UNKNOWN location for position"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_use_callsign_location"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Use Meschore GPS for position"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_enable_gps_meshcore"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:enabled="false" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingBottom="6dp">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Use Custom Node Position"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="13sp" />
-
-                <Switch
-                    android:id="@+id/switch_mesh_use_custom_node_position"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_meshcore_set_node_position_map"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Set Node Position on Map"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <Button
-                android:id="@+id/btn_meshcore_send_advert"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Send Advert"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <Button
-                android:id="@+id/btn_discover_repeaters"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="Discover Repeaters"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <Button
-                android:id="@+id/btn_add_mesh_channel"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="2dp"
-                android:text="Channel Management"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <Button
-                android:id="@+id/btn_mesh_contacts"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Contacts"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <!-- Channel buttons strip — one button per subscribed channel, auto-sized -->
-            <LinearLayout
-                android:id="@+id/strip_mesh_channels"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="2dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/text_mesh_channel_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text=""
-                android:textColor="#FF00BCD4"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/text_mesh_channel_log"
-                android:layout_width="match_parent"
-                android:layout_height="120dp"
-                android:layout_marginTop="2dp"
-                android:background="#FF1A1A1A"
-                android:padding="6dp"
-                android:scrollbars="vertical"
-                android:textColor="#FFF0F0F0"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/row_mesh_channel_input"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="4dp"
-                android:visibility="gone">
-
-                <EditText
-                    android:id="@+id/edit_mesh_channel_message"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:inputType="text"
-                    android:hint="Channel message"
-                    android:textColor="#FFFFFFFF"
-                    android:textColorHint="#FF888888" />
-
-                <Button
-                    android:id="@+id/btn_mesh_channel_send"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="Send"
-                    android:background="@drawable/bg_uvpro_mesh_button" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_expand_mesh_channel_chat"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Expand Chat Window"
-                android:enabled="false"
-                android:visibility="gone"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-            <Button
-                android:id="@+id/btn_clear_mesh_contacts"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Clear Mesh Contacts From Map"
-                android:background="@drawable/bg_uvpro_mesh_button" />
-
-        </LinearLayout>
-
-        <!-- ==================== FIELD EXTRAS (UV-PRO) ==================== -->
-        <!-- Repeater directory, RF relay mesh and hold-to-talk key-up. -->
-        <LinearLayout
-            android:id="@+id/section_field_extras"
-            android:tag="radio:uvpro"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="#FF2D2D2D"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="RELAY, REPEATERS AND KEY-UP"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingBottom="6dp">
-
-                <Button
-                    android:id="@+id/btn_repeater_directory"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="Repeater Directory"
-                    android:backgroundTint="#FF455A64" />
-
-                <Button
-                    android:id="@+id/btn_relay_mesh"
-                    style="@style/UvproPillButton.Beacon"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Relay Mesh: OFF"
-                    android:backgroundTint="#FF455A64" />
-            </LinearLayout>
-
-            <Button
-                android:id="@+id/btn_remote_ptt"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="72dp"
-                android:text="HOLD TO TALK"
-                android:textSize="18sp"
-                android:backgroundTint="#FF37474F" />
-
-            <TextView
-                android:id="@+id/text_remote_ptt_status"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Keys the radio; speak into the radio or its mic. Experimental."
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingTop="4dp" />
-        </LinearLayout>
-
-        <!-- radio-surface: shared. Mesh and UV-PRO buttons below are tagged. -->
-        <!-- ==================== SETTINGS ==================== -->
-        <LinearLayout
-            android:id="@+id/section_settings"
-            android:tag="radio:shared"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="#FF2D2D2D"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="SETTINGS"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Opens ATAK Settings → Tool Preferences → UV-PRO Settings."
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingBottom="6dp" />
-
-            <Button
-                android:id="@+id/btn_settings"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="Plugin Settings"
-                android:backgroundTint="#FF455A64" />
-
-            <Button
-                android:id="@+id/btn_mesh_node_settings"
-                android:tag="radio:mesh"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="Node Settings"
-                android:backgroundTint="#FF455A64" />
-
-            <Button
-                android:id="@+id/btn_packet_terminal"
-                android:tag="radio:uvpro"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:text="AX.25 Terminal"
-                android:backgroundTint="#FF455A64" />
-
-            <LinearLayout
-                android:id="@+id/packet_terminal_section"
-                android:tag="radio:uvpro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:visibility="gone"
-                android:layout_marginBottom="6dp"
-                android:background="#FF1B1B1B"
+                android:padding="8dp">
+                <!-- radio-surface: uvpro -->
+                <!-- ==================== CHANNEL CONTROL ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_channel_control"
+                    android:tag="radio:uvpro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_channel_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <LinearLayout
+                        android:id="@+id/repeater_load_scroll_anchor"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                style="@style/UvproConsoleHeader"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="CHANNEL CONTROL"
+                            android:paddingBottom="4dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Selected Repeater"
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="11sp"
+                            android:paddingTop="4dp" />
+
+                        <TextView
+                            android:id="@+id/text_selected_repeater"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="None selected"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="12sp"
+                            android:paddingTop="2dp"
+                            android:paddingBottom="6dp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:paddingBottom="8dp">
+
+                            <Button
+                                android:id="@+id/btn_load_selected_repeater"
+                                style="@style/UvproPillButton.Beacon"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Load Selected Repeater"
+                                android:enabled="false"
+                                android:background="@drawable/bg_uvpro_channel_button" />
+                        </LinearLayout>
+
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="4dp">
+
+                        <Button
+                            android:id="@+id/btn_tx_power"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="8dp"
+                            android:text="TX Power LOW"
+                            android:enabled="false"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Enable Dual Watch"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp"
+                            android:layout_marginEnd="8dp"
+                            android:gravity="end" />
+
+                        <Switch
+                            android:id="@+id/switch_dual_watch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:showText="false"
+                            android:textColor="#FFFFFFFF"
+                            android:switchMinWidth="56dp"
+                            android:contentDescription="Dual watch radio switch" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="2dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="RX Signal:"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_receive_rssi"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="—"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp"
+                            android:minWidth="48dp"
+                            android:gravity="end" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/rssi_meter_block"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginBottom="6dp"
+                        android:visibility="gone">
+
+                        <FrameLayout
+                            android:id="@+id/frame_receive_rssi"
+                            android:layout_width="match_parent"
+                            android:layout_height="18dp">
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/rssi_meter_track" />
+
+                            <View
+                                android:id="@+id/view_receive_rssi_fill_green"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:background="#FF4CAF50" />
+
+                            <View
+                                android:id="@+id/view_receive_rssi_fill_red"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:background="#FFF44336"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:id="@+id/frame_receive_rssi_scale"
+                            android:layout_width="match_parent"
+                            android:layout_height="24dp"
+                            android:layout_marginTop="3dp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginBottom="6dp">
+
+                        <Button
+                            android:id="@+id/btn_channel_group"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="56dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:minWidth="0dp"
+                            android:maxLines="2"
+                            android:lineSpacingExtra="2dp"
+                            android:gravity="center"
+                            android:text="Group&#10;1"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+
+                        <Button
+                            android:id="@+id/btn_import_channels"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="56dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:minWidth="0dp"
+                            android:maxLines="2"
+                            android:lineSpacingExtra="2dp"
+                            android:gravity="center"
+                            android:text="Import\nChannels"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+
+                        <Button
+                            android:id="@+id/btn_export_channels"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="56dp"
+                            android:layout_weight="1"
+                            android:layout_marginStart="2dp"
+                            android:layout_marginEnd="2dp"
+                            android:minWidth="0dp"
+                            android:maxLines="2"
+                            android:lineSpacingExtra="2dp"
+                            android:gravity="center"
+                            android:text="Export\nChannels"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Long Press to Switch TX Channel"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp"
+                            android:gravity="start|center_vertical" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <Switch
+                                android:id="@+id/switch_digital_edit"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false"
+                                android:showText="false"
+                                android:textColor="#FFFFFFFF"
+                                android:switchMinWidth="56dp"
+                                android:contentDescription="Enable digital channel editing" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="Enable Digital Edit"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingBottom="8dp">
+
+                        <Button
+                            android:id="@+id/btn_vfo_a"
+                            style="@style/UvproPillButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="A: CH--"
+                            android:textSize="15sp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="10dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+
+                        <Button
+                            android:id="@+id/btn_vfo_b"
+                            style="@style/UvproPillButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="B: CH--"
+                            android:textSize="15sp"
+                            android:gravity="start|center_vertical"
+                            android:paddingStart="10dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_uvpro_channel_button"
+                            android:visibility="gone" />
+
+                        <Button
+                            android:id="@+id/btn_digital"
+                            style="@style/UvproPillButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Digital"
+                            android:textSize="15sp"
+                            android:background="@drawable/bg_uvpro_channel_button" />
+                    </LinearLayout>
+
+                    <GridLayout
+                        android:id="@+id/grid_channels"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:columnCount="5"
+                        android:useDefaultMargins="true" />
+
+                    <Button
+                        android:id="@+id/btn_digital_only_mode"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="DIGITAL ONLY MODE"
+                        android:enabled="false"
+                        android:background="@drawable/bg_uvpro_channel_button" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+
+        <LinearLayout
+            android:id="@+id/console_page_repeaters"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- RepeaterDirectoryDialog.buildView() is placed here by ConsoleController. -->
+            <FrameLayout
+                android:id="@+id/console_repeaters_host"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </LinearLayout>
+
+
+        <ScrollView
+            android:id="@+id/console_page_aprs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp">
+                <!-- radio-surface: uvpro -->
+                <!-- ==================== APRS ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_aprs"
+                    android:tag="radio:uvpro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_aprs_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="APRS"
+                        android:paddingBottom="4dp" />
+
+                    <Button
+                        android:id="@+id/btn_aprs_beacon_arm"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:text="Long Press for APRS Beacon"
+                        android:background="@drawable/bg_uvpro_aprs_button" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="APRS Beaconing will follow ATAK Beacon Settings"
+                        android:textColor="#FFB0BEC5"
+                        android:textSize="11sp"
+                        android:paddingBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/text_aprs_status_call"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Call: (not set)"
+                        android:textColor="#FFCCCCCC"
+                        android:textSize="12sp"
+                        android:paddingTop="4dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Icon:"
+                            android:textColor="#FFCCCCCC"
+                            android:textSize="12sp"
+                            android:paddingEnd="8dp" />
+
+                        <ImageView
+                            android:id="@+id/image_aprs_status_icon"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="APRS icon preview"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/text_aprs_status_icon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="(not set)"
+                            android:textColor="#FF888888"
+                            android:textSize="12sp"
+                            android:paddingStart="4dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/text_aprs_status_message"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="APRS Message: No Message"
+                        android:textColor="#FFCCCCCC"
+                        android:textSize="12sp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="4dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Disable ATAK traffic"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_aprs_disable_atak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="When off, ATAK (UV-PRO) beacons share the GPS beacon timer; ATAK traffic wins if both are due."
+                        android:textColor="#FF888888"
+                        android:textSize="11sp"
+                        android:paddingBottom="6dp" />
+
+                    <Button
+                        android:id="@+id/btn_send_aprs_beacon"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Send APRS Beacon"
+                        android:background="@drawable/bg_uvpro_aprs_button" />
+
+                    <Button
+                        android:id="@+id/btn_clear_aprs_contacts"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Clear all APRS contacts"
+                        android:background="@drawable/bg_uvpro_aprs_button" />
+
+                    <Button
+                        android:id="@+id/btn_edit_aprs_settings"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Edit APRS Settings"
+                        android:background="@drawable/bg_uvpro_aprs_button" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+
+        <ScrollView
+            android:id="@+id/console_page_mesh"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp">
+                <!-- radio-surface: mesh -->
+                <!-- ==================== MESHCORE ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_meshcore"
+                    android:tag="radio:mesh"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_mesh_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="MESHCORE"
+                        android:paddingBottom="4dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Show Repeaters"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_show_repeaters"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Show Nodes"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_show_nodes"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Send Postion With Advert"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_send_position_with_advert"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:id="@+id/text_mesh_use_callsign_location"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Use UNKNOWN location for position"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_use_callsign_location"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Use Meschore GPS for position"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_enable_gps_meshcore"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:enabled="false" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingBottom="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Use Custom Node Position"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_use_custom_node_position"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_meshcore_set_node_position_map"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Set Node Position on Map"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <Button
+                        android:id="@+id/btn_meshcore_send_advert"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Send Advert"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <Button
+                        android:id="@+id/btn_discover_repeaters"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Discover Repeaters"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <Button
+                        android:id="@+id/btn_add_mesh_channel"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="2dp"
+                        android:text="Channel Management"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <Button
+                        android:id="@+id/btn_mesh_contacts"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Contacts"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <!-- Channel buttons strip — one button per subscribed channel, auto-sized -->
+                    <LinearLayout
+                        android:id="@+id/strip_mesh_channels"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="2dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/text_mesh_channel_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:textColor="#FF00BCD4"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/text_mesh_channel_log"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="2dp"
+                        android:background="#FF1A1A1A"
+                        android:padding="6dp"
+                        android:scrollbars="vertical"
+                        android:textColor="#FFF0F0F0"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/row_mesh_channel_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="4dp"
+                        android:visibility="gone">
+
+                        <EditText
+                            android:id="@+id/edit_mesh_channel_message"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:inputType="text"
+                            android:hint="Channel message"
+                            android:textColor="#FFFFFFFF"
+                            android:textColorHint="#FF888888" />
+
+                        <Button
+                            android:id="@+id/btn_mesh_channel_send"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="Send"
+                            android:background="@drawable/bg_uvpro_mesh_button" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_expand_mesh_channel_chat"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Expand Chat Window"
+                        android:enabled="false"
+                        android:visibility="gone"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                    <Button
+                        android:id="@+id/btn_clear_mesh_contacts"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Clear Mesh Contacts From Map"
+                        android:background="@drawable/bg_uvpro_mesh_button" />
+
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+
+        <ScrollView
+            android:id="@+id/console_page_settings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
                 android:padding="8dp">
 
-                <include layout="@layout/packet_terminal_panel" />
-            </LinearLayout>
+                <!-- More pages: beacon, MeshCore, log. -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginBottom="8dp">
 
-            <!-- radio-surface: uvpro -->
+                    <Button
+                        android:id="@+id/console_btn_go_beacon"
+                        style="@style/UvproConsoleAction"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="0dp"
+                        android:text="BEACON" />
+                    <Button
+                        android:id="@+id/console_btn_go_mesh"
+                        style="@style/UvproConsoleAction"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:text="MESH" />
+                    <Button
+                        android:id="@+id/console_btn_go_log"
+                        style="@style/UvproConsoleAction"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:text="LOG" />
+                </LinearLayout>
+                <!-- ==================== CONNECTION ==================== -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_connection_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="CONNECTION"
+                        android:paddingBottom="4dp" />
+
+                    <!-- radio-surface: uvpro -->
+                    <LinearLayout
+                        android:id="@+id/section_uvpro_connection"
+                        android:tag="radio:uvpro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <View
+                            android:id="@+id/status_dot"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:background="#FFFF0000"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/status_text"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Disconnected"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/uvpro_connection_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:text="UV-PRO Connection"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/device_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="2dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/device_name"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text=""
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="12sp" />
+
+                        <ImageView
+                            android:id="@+id/uvpro_battery_icon"
+                            android:layout_width="18dp"
+                            android:layout_height="10dp"
+                            android:layout_marginStart="8dp"
+                            android:contentDescription="UV-PRO battery"
+                            android:src="@drawable/ic_mesh_battery"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/uvpro_battery_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text=""
+                            android:textColor="#FF4CAF50"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp">
+
+                        <Button
+                            android:id="@+id/btn_scan"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Scan and Connect"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_uvpro_connection_button" />
+
+                        <Button
+                            android:id="@+id/btn_disconnect"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="DISCONNECT"
+                            android:enabled="false"
+                            android:background="@drawable/bg_uvpro_connection_button" />
+                    </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- radio-surface: mesh -->
+                    <LinearLayout
+                        android:id="@+id/section_mesh_connection"
+                        android:tag="radio:mesh"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="10dp">
+
+                        <View
+                            android:id="@+id/mesh_status_dot"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:background="#FFFF0000"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/mesh_status_text"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Disconnected"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/mesh_connection_label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:text="MeshCore Connection"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/mesh_device_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="2dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/mesh_device_name"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text=""
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="12sp" />
+
+                        <ImageView
+                            android:id="@+id/mesh_battery_icon"
+                            android:layout_width="18dp"
+                            android:layout_height="10dp"
+                            android:layout_marginStart="8dp"
+                            android:contentDescription="Mesh node battery"
+                            android:src="@drawable/ic_mesh_battery"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/mesh_battery_pct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text=""
+                            android:textColor="#FF4CAF50"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp">
+
+                        <Button
+                            android:id="@+id/btn_mesh_scan"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Scan and Connect"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/bg_uvpro_connection_button" />
+
+                        <Button
+                            android:id="@+id/btn_mesh_disconnect"
+                            style="@style/UvproPillButton.Beacon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="DISCONNECT"
+                            android:enabled="false"
+                            android:background="@drawable/bg_uvpro_connection_button" />
+                    </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- radio-surface: mesh -->
+                    <LinearLayout
+                        android:id="@+id/section_mesh_gps"
+                        android:tag="radio:mesh"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/row_augment_gps_from_meshcore"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Augment GPS from MeshCore"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_augment_gps_from_meshcore"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:enabled="false" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_update_gps_from_meshcore"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Update GPS from MeshCore"
+                        android:enabled="false"
+                        android:background="@drawable/bg_uvpro_connection_button" />
+                    </LinearLayout>
+
+                    <!-- radio-surface: uvpro -->
+                    <LinearLayout
+                        android:id="@+id/section_uvpro_gps"
+                        android:tag="radio:uvpro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="10dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Augment GPS from Radio"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_augment_gps_from_radio"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:enabled="false" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="2 minute update interval. Off to conserve battery."
+                        android:textColor="#FF888888"
+                        android:textSize="10sp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="4dp" />
+
+                    <Button
+                        android:id="@+id/btn_update_gps_from_radio"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Update GPS from Radio"
+                        android:enabled="false"
+                        android:background="@drawable/bg_uvpro_connection_button" />
+                    </LinearLayout>
+
+                    <!-- radio-surface: shared. Radio silence follows whichever radio is still shown. -->
+                    <LinearLayout
+                        android:id="@+id/section_station_identity"
+                        android:tag="radio:shared"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btn_radio_silence"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="Long Press for Radio Silence"
+                        android:background="@drawable/bg_uvpro_channel_button" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="8dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Callsign:"
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_callsign"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="OPENRL"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="2dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Team:"
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_team_color"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Cyan"
+                            android:textColor="#FF00BCD4"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="2dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Contacts:"
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_contacts"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0 active"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingTop="2dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Packets TX / RX:"
+                            android:textColor="#FFAAAAAA"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_packets"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="0 / 0"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ENCRYPTION"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="4dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="AES-256-GCM encryption"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_encryption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:checked="false" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/text_encryption_status"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Shared secret is configured in Tool Preferences"
+                        android:textColor="#FF888888"
+                        android:textSize="11sp"
+                        android:paddingTop="4dp" />
+                    </LinearLayout>
+
+                </LinearLayout>                <!-- radio-surface: mixed. Children are tagged mesh, uvpro, or shared. -->
+                <!-- ==================== TRANSMIT SELECTION ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_transmit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_transmit_gps_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="TRANSMIT SELECTION"
+                        android:paddingBottom="4dp" />
+
+                    <LinearLayout
+                        android:id="@+id/row_mesh_transmit"
+                        android:tag="radio:mesh"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="ATAK MeshCore Transmit"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_mesh_transmit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_uvpro_transmit"
+                        android:tag="radio:uvpro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="ATAK UV-PRO Transmit"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_uvpro_transmit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/row_wifi_transmit"
+                        android:tag="radio:shared"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="ATAK WIFI Transmit"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_wifi_transmit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                </LinearLayout>                <!-- radio-surface: shared. Mesh and UV-PRO buttons below are tagged. -->
+                <!-- ==================== SETTINGS ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_settings"
+                    android:tag="radio:shared"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_console_card"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="SETTINGS"
+                        android:paddingBottom="4dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Opens ATAK Settings → Tool Preferences → UV-PRO Settings."
+                        android:textColor="#FF888888"
+                        android:textSize="11sp"
+                        android:paddingBottom="6dp" />
+
+                    <Button
+                        android:id="@+id/btn_settings"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Plugin Settings" />
+
+                    <Button
+                        android:id="@+id/btn_mesh_node_settings"
+                        android:tag="radio:mesh"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="Node Settings" />
+
+                    <Button
+                        android:id="@+id/btn_packet_terminal"
+                        android:tag="radio:uvpro"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:text="AX.25 Terminal" />
+
+                    <LinearLayout
+                        android:id="@+id/packet_terminal_section"
+                        android:tag="radio:uvpro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        android:layout_marginBottom="6dp"
+                        android:background="#FF080A09"
+                        android:padding="8dp">
+
+                        <include layout="@layout/packet_terminal_panel" />
+                    </LinearLayout>
+
+                    <!-- radio-surface: uvpro -->
+                    <LinearLayout
+                        android:id="@+id/section_initial_channel_setup"
+                        android:tag="radio:uvpro"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btn_initial_channel_group_setup"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Initial Channel Setup (Long Press)" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="One time setup only to prep radio for frequency load"
+                        android:textColor="#FF888888"
+                        android:textSize="11sp"
+                        android:paddingTop="4dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+
+        <ScrollView
+            android:id="@+id/console_page_beacon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
             <LinearLayout
-                android:id="@+id/section_initial_channel_setup"
-                android:tag="radio:uvpro"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="8dp">
+                <!-- radio-surface: shared -->
+                <!-- ==================== BEACON (interval display) ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_beacon"
+                    android:tag="radio:shared"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_uvpro_beacon_section"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
 
-            <Button
-                android:id="@+id/btn_initial_channel_group_setup"
-                style="@style/UvproPillButton.Beacon"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Initial Channel Setup (Long Press)"
-                android:backgroundTint="#FF455A64" />
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="BEACON"
+                        android:paddingBottom="4dp" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="One time setup only to prep radio for frequency load"
-                android:textColor="#FF888888"
-                android:textSize="11sp"
-                android:paddingTop="4dp" />
+                    <Button
+                        android:id="@+id/btn_send_beacon"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:text="Send Beacon"
+                        android:background="@drawable/bg_uvpro_beacon_button" />
+
+                    <Button
+                        android:id="@+id/btn_send_ping"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="Send Ping"
+                        android:background="@drawable/bg_uvpro_beacon_button" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="4dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Smart Beacon"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <Switch
+                            android:id="@+id/switch_smart_beacon"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Adapts beacon rate to speed and heading changes."
+                        android:textColor="#FF888888"
+                        android:textSize="11sp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="4dp" />
+
+                    <LinearLayout
+                        android:id="@+id/row_beacon_interval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="8dp">
+
+                        <TextView
+                            android:id="@+id/text_gps_beacon_interval_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="GPS Beacon Interval"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/text_beacon_interval"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="60s"
+                            android:textColor="#FF00BCD4"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_manage_plugin_beacon_settings"
+                        style="@style/UvproPillButton.Beacon"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Beacon Settings"
+                        android:background="@drawable/bg_uvpro_beacon_button" />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+        </ScrollView>
 
-        <!-- radio-surface: shared -->
-        <!-- ==================== LOG ==================== -->
+
+        <ScrollView
+            android:id="@+id/console_page_log"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="8dp">
+                <!-- radio-surface: shared -->
+                <!-- ==================== LOG ==================== -->
+                <LinearLayout
+                    android:id="@+id/section_log"
+                    android:tag="radio:shared"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_console_card"
+                    android:padding="12dp"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                style="@style/UvproConsoleHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="LOG"
+                        android:paddingBottom="4dp" />
+
+                    <TextView
+                        android:id="@+id/text_log"
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:text=""
+                        android:textColor="#FF888888"
+                        android:textSize="10sp"
+                        android:fontFamily="monospace"
+                        android:scrollbars="vertical"
+                        android:gravity="bottom"
+                        android:background="#FF080A09"
+                        android:padding="4dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+    </FrameLayout>
+
+    <View
+        android:id="@+id/console_footer_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FF263029" />
+
+    <!-- ==================== FOOTER: broadcast, MSG, PTT ==================== -->
+    <LinearLayout
+        android:id="@+id/console_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#FF101411"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="5dp">
+
         <LinearLayout
-            android:id="@+id/section_log"
-            android:tag="radio:shared"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="#FF2D2D2D"
-            android:padding="12dp"
-            android:layout_marginBottom="8dp">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
-            <TextView
-                android:layout_width="match_parent"
+            <EditText
+                android:id="@+id/console_broadcast_text"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_console_input"
+                android:hint="Broadcast..."
+                android:textColorHint="#FF5F6A62"
+                android:textColor="#FFE6ECE7"
+                android:textSize="13sp"
+                android:singleLine="true"
+                android:inputType="text"
+                android:imeOptions="actionSend"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp" />
+
+            <Button
+                android:id="@+id/console_btn_msg"
+                style="@style/UvproConsoleFooterButton"
+                android:layout_width="72dp"
+                android:layout_marginStart="6dp"
+                android:text="MSG" />
+
+            <!-- radio-surface: uvpro. Hold-to-talk key-up. -->
+            <FrameLayout
+                android:id="@+id/section_field_extras"
+                android:tag="radio:uvpro"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="LOG"
-                android:textColor="#FF00BCD4"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:paddingBottom="4dp" />
+                android:layout_marginStart="6dp">
 
-            <TextView
-                android:id="@+id/text_log"
-                android:layout_width="match_parent"
-                android:layout_height="120dp"
-                android:text=""
-                android:textColor="#FF888888"
-                android:textSize="10sp"
-                android:fontFamily="monospace"
-                android:scrollbars="vertical"
-                android:gravity="bottom"
-                android:background="#FF1B1B1B"
-                android:padding="4dp" />
+                <Button
+                    android:id="@+id/btn_remote_ptt"
+                    style="@style/UvproConsoleFooterButton"
+                    android:layout_width="72dp"
+                    android:text="PTT" />
+            </FrameLayout>
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="4dp">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <TextView
+                    android:id="@+id/header_version"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="v1.8.0"
+                    android:textColor="#FF5F6A62"
+                    android:textSize="10sp"
+                    android:fontFamily="monospace"
+                    android:singleLine="true"
+                    android:ellipsize="end" />
+
+                <!-- Key-up messages; ConsoleController shows them over the version briefly. -->
+                <TextView
+                    android:id="@+id/text_remote_ptt_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FF101411"
+                    android:text=""
+                    android:textColor="#FFB8C4BC"
+                    android:textSize="10sp"
+                    android:fontFamily="monospace"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/console_ready"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="&#9679; NO RADIO"
+                android:textColor="#FFE57373"
+                android:textSize="10sp"
+                android:fontFamily="monospace" />
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

@@ -64,6 +64,24 @@ public class RepeaterTest {
 
         check(RegionCatalog.NA_STATES[RegionCatalog.find("TX")][1].equals("48"), "TX=48");
         check(RegionCatalog.NA_STATES[RegionCatalog.find("Ontario")][1].equals("CA08"), "Ontario CA08");
+        // HearHam open list: Hz frequencies, signed Hz offset, CC colour codes, operational flag.
+        String hh = "[" +
+          "{\"id\":1,\"callsign\":\"VE7RHS\",\"latitude\":49.26973,\"longitude\":-123.24992,\"city\":\"Vancouver, BC Canada\",\"group\":\"IRLP\",\"internet_node\":\"1000\",\"mode\":\"FM\",\"encode\":\"100.0\",\"decode\":\"100\",\"frequency\":145270000,\"offset\":-600000,\"description\":\"IRLP node\",\"power\":\"unknown\",\"operational\":1,\"restriction\":\"\"}," +
+          "{\"id\":2,\"callsign\":\"W1DMR\",\"latitude\":42.3,\"longitude\":-71.1,\"city\":\"Boston\",\"group\":\"\",\"internet_node\":\"\",\"mode\":\"DMR    \",\"encode\":\"CC1\",\"decode\":\"CC1\",\"frequency\":442100000,\"offset\":5000000,\"description\":\"\",\"power\":\"\",\"operational\":1,\"restriction\":\"\"}," +
+          "{\"id\":3,\"callsign\":\"K0OFF\",\"latitude\":0,\"longitude\":0,\"city\":\"\",\"group\":\"\",\"internet_node\":\"\",\"mode\":\"YSF/FM\",\"encode\":\"0\",\"decode\":\"\",\"frequency\":147000000,\"offset\":600000,\"description\":\"\",\"power\":\"\",\"operational\":0,\"restriction\":\"CLOSED\"}]";
+        RepeaterParsers.Result h = RepeaterParsers.parseHearHamJson(hh);
+        check(h.ok() && h.records.size()==3, "hearham parse 3");
+        RepeaterRecord h1 = h.records.get(0);
+        check(Math.abs(h1.outputMHz-145.27)<1e-6 && Math.abs(h1.offsetMHz()+0.6)<1e-6, "hearham Hz -> MHz, offset");
+        check(h1.uplinkTone.equals("100.0") && h1.downlinkTone.equals("100.0") && h1.analogFm && h1.isOnAir() && h1.isOpen(), "hearham tones/status");
+        check(h1.notes.contains("Group: IRLP node 1000"), "hearham group note");
+        RepeaterRecord h2 = h.records.get(1);
+        check(h2.uplinkTone.isEmpty() && !h2.analogFm && h2.modesSummary.equals("DMR CC1"), "hearham DMR colour code is not a tone: "+h2.modesSummary);
+        RepeaterRecord h3 = h.records.get(2);
+        check(h3.uplinkTone.isEmpty() && h3.analogFm && !h3.isOnAir() && !h3.isOpen() && !h3.hasLocation(), "hearham off-air closed, no location");
+        check(!RepeaterParsers.parseHearHamJson("{\"error\":1}").ok(), "hearham non-list rejected");
+        check(RepeaterParsers.hearHamTone("D023N").equals("D023N") && RepeaterParsers.hearHamTone("123").equals("123.0") && RepeaterParsers.hearHamTone("B").isEmpty(), "hearham tone forms");
+
         System.out.println(p+" passed, "+f+" failed"); System.exit(f==0?0:1);
     }
 }

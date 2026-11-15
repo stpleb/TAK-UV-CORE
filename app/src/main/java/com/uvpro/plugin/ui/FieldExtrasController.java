@@ -54,6 +54,7 @@ public final class FieldExtrasController {
     private Button btnDirectory;
     private Button btnRelay;
     private Button btnPtt;
+    private Button btnConsoleTx;
     private TextView pttStatus;
     private final RelayMesh.EventListener relayListener;
 
@@ -94,6 +95,10 @@ public final class FieldExtrasController {
         btnRelay = root.findViewById(idLookup.id("btn_relay_mesh"));
         btnPtt = root.findViewById(idLookup.id("btn_remote_ptt"));
         pttStatus = root.findViewById(idLookup.id("text_remote_ptt_status"));
+        btnConsoleTx = root.findViewById(idLookup.id("btn_console_tx"));
+        if (btnConsoleTx != null) {
+            styleConsoleTx(false, "HOLD");
+        }
 
         if (btnDirectory != null) {
             btnDirectory.setOnClickListener(v -> openDirectory());
@@ -102,8 +107,15 @@ public final class FieldExtrasController {
             btnRelay.setOnClickListener(v -> RelayMeshDialog.show(mapView.getContext()));
             updateRelayButton();
         }
-        if (btnPtt != null) {
-            btnPtt.setOnTouchListener((v, ev) -> {
+        bindHoldToTalk(btnPtt);
+        bindHoldToTalk(btnConsoleTx);
+    }
+
+    /** Press keys, release unkeys. Used by the footer PTT and the CONTROL tab TX button. */
+    @SuppressLint("ClickableViewAccessibility")
+    private void bindHoldToTalk(Button button) {
+        if (button != null) {
+            button.setOnTouchListener((v, ev) -> {
                 switch (ev.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         v.setPressed(true);
@@ -127,6 +139,24 @@ public final class FieldExtrasController {
         }
     }
 
+    /** Radio control TX circle: lime when on air, dark with a lime ring otherwise. */
+    private void styleConsoleTx(boolean onAir, String sub) {
+        Context ctx = btnConsoleTx.getContext();
+        int bg = ctx.getResources().getIdentifier(onAir ? "bg_console_tx_on" : "bg_console_tx",
+                "drawable", ctx.getPackageName());
+        if (bg != 0) {
+            btnConsoleTx.setBackgroundResource(bg);
+        }
+        int color = onAir ? 0xFF22262A : 0xFFD4E62A;
+        String text = "TX\n" + sub;
+        android.text.SpannableString sp = new android.text.SpannableString(text);
+        sp.setSpan(new android.text.style.RelativeSizeSpan(0.45f), 3, text.length(), 0);
+        sp.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 3,
+                text.length(), 0);
+        btnConsoleTx.setText(sp);
+        btnConsoleTx.setTextColor(color);
+    }
+
     /** Panel closed or radio disconnected: never leave the radio keyed. */
     public void releasePtt() {
         if (ptt != null) {
@@ -145,15 +175,27 @@ public final class FieldExtrasController {
     public void updateRelayButton() {
         if (btnRelay == null) return;
         boolean on = RelayMesh.get().core().isEnabled();
-        btnRelay.setText(on ? "Relay Mesh: ON (" + RelayMesh.get().core().getMaxHops() + ")"
-                : "Relay Mesh: OFF");
-        btnRelay.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                on ? 0xFF2E7D32 : 0xFF455A64));
+        // Compact console header action: "RELAY 2H" in green when on.
+        btnRelay.setText(on ? "RELAY  \u25A0 " + RelayMesh.get().core().getMaxHops() + " HOP"
+                : "RELAY  \u25A1 OFF");
+        btnRelay.setTextColor(on ? 0xFF66D17A : 0xFFC9D3CC);
     }
 
     private void openDirectory() {
+        newDirectory().show();
+    }
+
+    /**
+     * Repeater directory as an in-panel page. {@code onDone} runs after a repeater is chosen,
+     * once the existing load flow has been armed.
+     */
+    public View createDirectoryView(Runnable onDone) {
+        return newDirectory().buildView(onDone);
+    }
+
+    private RepeaterDirectoryDialog newDirectory() {
         Context ctx = mapView.getContext();
-        new RepeaterDirectoryDialog(ctx, new RepeaterDirectoryDialog.Callbacks() {
+        return new RepeaterDirectoryDialog(ctx, new RepeaterDirectoryDialog.Callbacks() {
             @Override
             public void onRepeaterChosen(RepeaterRecord r) {
                 UVProRadioControlManager.RepeaterSpec spec =
@@ -189,14 +231,27 @@ public final class FieldExtrasController {
             public File importFolder() {
                 return importFolder;
             }
-        }).show();
+        });
     }
 
     private void onPttState(RemotePttController.State state, String message) {
+        if (btnConsoleTx != null) {
+            switch (state) {
+                case KEYED:
+                    styleConsoleTx(true, "ON AIR");
+                    break;
+                case KEYING:
+                case UNKEYING:
+                    styleConsoleTx(false, "...");
+                    break;
+                default:
+                    styleConsoleTx(false, "HOLD");
+            }
+        }
         if (btnPtt != null) {
             switch (state) {
                 case KEYED:
-                    btnPtt.setText("TRANSMITTING");
+                    btnPtt.setText("TX");
                     btnPtt.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
                             0xFFC62828));
                     break;
@@ -207,9 +262,8 @@ public final class FieldExtrasController {
                             0xFFF9A825));
                     break;
                 default:
-                    btnPtt.setText("HOLD TO TALK");
-                    btnPtt.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                            0xFF37474F));
+                    btnPtt.setText("PTT");
+                    btnPtt.setBackgroundTintList(null);
             }
         }
         if (pttStatus != null) {

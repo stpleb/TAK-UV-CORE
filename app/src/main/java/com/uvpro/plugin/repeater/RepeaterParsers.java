@@ -107,6 +107,78 @@ public final class RepeaterParsers {
                 "rb:" + id);
     }
 
+    // ------------------------------------------------------------------ HearHam JSON
+
+    /**
+     * HearHam open repeater list (https://hearham.com/api/repeaters/v1): a JSON array of
+     * {callsign, latitude, longitude, city, group, mode, encode, decode, frequency (Hz),
+     * offset (Hz), description, operational (1/0), restriction}.
+     */
+    @SuppressWarnings("unchecked")
+    public static Result parseHearHamJson(String json) {
+        Object root;
+        try {
+            root = MiniJson.parse(json);
+        } catch (RuntimeException e) {
+            return new Result(new ArrayList<>(), "HearHam returned data that is not JSON.", 0);
+        }
+        if (!(root instanceof List)) {
+            return new Result(new ArrayList<>(), "HearHam returned an unexpected format.", 0);
+        }
+        List<Object> rows = (List<Object>) root;
+        List<RepeaterRecord> out = new ArrayList<>(rows.size());
+        for (Object o : rows) {
+            if (o instanceof Map) {
+                RepeaterRecord r = fromHearHamRow((Map<String, Object>) o);
+                if (r != null) out.add(r);
+            }
+        }
+        return new Result(out, null, rows.size());
+    }
+
+    private static RepeaterRecord fromHearHamRow(Map<String, Object> j) {
+        double hz = num(j.get("frequency"));
+        if (Double.isNaN(hz) || hz <= 0) return null;
+        double offHz = num(j.get("offset"));
+        if (Double.isNaN(offHz)) offHz = 0;
+        double outMHz = hz / 1e6;
+        double inMHz = (hz + offHz) / 1e6;
+        String mode = str(j.get("mode")).replaceAll("\\s+", "").toUpperCase(java.util.Locale.US);
+        if (mode.isEmpty()) mode = "FM";
+        boolean analog = mode.contains("FM");
+        String encode = str(j.get("encode"));
+        String decode = str(j.get("decode"));
+        String colorCode = encode.toUpperCase(java.util.Locale.US).startsWith("CC") ? encode : "";
+        String modes = mode.replace("D-STAR", "D-STAR").replace("DSTAR", "D-STAR")
+                + (colorCode.isEmpty() ? "" : " " + colorCode.toUpperCase(java.util.Locale.US));
+        String group = str(j.get("group"));
+        String node = str(j.get("internet_node"));
+        StringBuilder notes = new StringBuilder(str(j.get("description")));
+        if (!group.isEmpty()) {
+            if (notes.length() > 0) notes.append('\n');
+            notes.append("Group: ").append(group);
+            if (!node.isEmpty()) notes.append(" node ").append(node);
+        }
+        String restriction = str(j.get("restriction"));
+        boolean operational = !"0".equals(str(j.get("operational")).replace(".0", ""));
+        return new RepeaterRecord(str(j.get("callsign")), outMHz, inMHz,
+                hearHamTone(encode), hearHamTone(decode), str(j.get("city")), "", "",
+                num(j.get("latitude")), num(j.get("longitude")), analog, modes,
+                operational ? "On-air" : "Off-air", restriction.isEmpty() ? "OPEN" : restriction,
+                notes.toString(), "hh:" + str(j.get("id")));
+    }
+
+    /** Keeps CTCSS ("100.0", "88.5") and DCS ("D023"); drops DMR colour codes and blanks. */
+    public static String hearHamTone(String t) {
+        String s = t == null ? "" : t.trim().toUpperCase(java.util.Locale.US);
+        if (s.matches("\\d{2,3}(\\.\\d+)?")) {
+            double v = Double.parseDouble(s);
+            return v >= 60 && v <= 260 ? String.format(java.util.Locale.US, "%.1f", v) : "";
+        }
+        if (s.matches("D\\d{3}[NI]?")) return s;
+        return "";
+    }
+
     // ------------------------------------------------------------------ CSV (RepeaterBook or CHIRP)
 
     public static Result parseCsv(String text) {
