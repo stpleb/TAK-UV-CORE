@@ -422,6 +422,8 @@ public class UVProDropDownReceiver extends DropDownReceiver
     private final AtomicBoolean groupRefreshGridPending = new AtomicBoolean(false);
     private UVProRadioControlManager.RadioControlSnapshot lastSnapshot;
     private boolean repeaterLoadArmed = false;
+    /** Repeater directory, RF relay mesh and hold-to-talk section. */
+    private com.uvpro.plugin.ui.FieldExtrasController fieldExtras;
     private String repeaterLoadArmedUid;
     private UVProRadioControlManager.RepeaterSpec repeaterLoadArmedSpec;
     private boolean digitalOnlyArmed = false;
@@ -999,6 +1001,9 @@ public class UVProDropDownReceiver extends DropDownReceiver
 
     public void setRadioControlManager(UVProRadioControlManager radioControlManager) {
         this.radioControlManager = radioControlManager;
+        if (fieldExtras != null) {
+            fieldExtras.setRadioControlManager(radioControlManager);
+        }
         radioGpsAugmentController.install(btManager, radioControlManager, getMapView());
         radioGpsAugmentController.setAugmentEnabled(
                 isAugmentGpsPreferenceEnabled(getMapView().getContext()));
@@ -1681,6 +1686,13 @@ public class UVProDropDownReceiver extends DropDownReceiver
             btnManagePluginBeaconSettings.setOnClickListener(v -> openPluginRadioSettings());
         }
         wireAprsSection();
+        if (fieldExtras == null) {
+            fieldExtras = new com.uvpro.plugin.ui.FieldExtrasController(getMapView(), btManager,
+                    resolveAtakToolsDir("tools/import"), this::loadRepeaterFromDirectory,
+                    this::appendLog);
+            fieldExtras.setRadioControlManager(radioControlManager);
+        }
+        fieldExtras.bind(rootView, this::getId);
 
         if (btnLoadSelectedRepeater != null) {
             btnLoadSelectedRepeater.setOnClickListener(v -> armSelectedRepeaterLoad());
@@ -6251,6 +6263,9 @@ public class UVProDropDownReceiver extends DropDownReceiver
 
     @Override
     public void onDisconnected(String reason) {
+        if (fieldExtras != null) {
+            fieldExtras.releasePtt();
+        }
         radioGpsAugmentController.onRadioDisconnected();
         getMapView().post(() -> {
             clearDigitalOnlyStateUiOnly();
@@ -9924,6 +9939,28 @@ public class UVProDropDownReceiver extends DropDownReceiver
         digitalOnlyChannelId = -1;
     }
 
+    /**
+     * Repeater chosen in the Repeater Directory: select it and arm the existing load flow so
+     * the next channel tap programs it.
+     */
+    private void loadRepeaterFromDirectory(UVProRadioControlManager.RepeaterSpec spec) {
+        if (radioControlManager == null || !btManager.isConnected()) {
+            appendLog("Repeater directory: connect the UV-PRO to load " + spec.name + ".");
+            Toast.makeText(getMapView().getContext(),
+                    "Connect the UV-PRO first.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        radioControlManager.selectRepeater(spec);
+        getMapView().post(() -> {
+            if (!repeaterLoadArmed) {
+                armSelectedRepeaterLoad();
+            }
+            scheduleScrollToRepeaterLoadSection();
+            Toast.makeText(getMapView().getContext(),
+                    "Tap the channel to program " + spec.name + ".", Toast.LENGTH_LONG).show();
+        });
+    }
+
     private void armSelectedRepeaterLoad() {
         if (radioControlManager == null) {
             appendLog("Radio control unavailable — UV-PRO not connected");
@@ -11034,6 +11071,9 @@ public class UVProDropDownReceiver extends DropDownReceiver
     @Override
     public void onDropDownClose() {
         com.uvpro.plugin.ui.RadioProfile.setOpenPanel(null);
+        if (fieldExtras != null) {
+            fieldExtras.releasePtt();
+        }
         if (getMapView() != null) {
             getMapView().removeCallbacks(meshQueuedStatusTimeoutRunnable);
             getMapView().removeCallbacks(meshCallsignPositionSyncRunnable);
@@ -11098,6 +11138,10 @@ public class UVProDropDownReceiver extends DropDownReceiver
     @Override
     public void disposeImpl() {
         cancelRoomLoginTimeout();
+        if (fieldExtras != null) {
+            fieldExtras.dispose();
+            fieldExtras = null;
+        }
         // Unregister listeners
         if (qrPollRunnable != null && getMapView() != null) {
             getMapView().removeCallbacks(qrPollRunnable);

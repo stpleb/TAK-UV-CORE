@@ -8,6 +8,13 @@ A free, open-source ATAK plugin (shown as UV-CORE) that connects a BTECH UV-PRO 
 
 One plugin, two radios: a BTECH UV-PRO and a MeshCore companion. Developers and AI assistants start with [CONSTITUTION.md](CONSTITUTION.md), [docs/DEVELOPER-GUIDE.md](docs/DEVELOPER-GUIDE.md), [AGENTS.md](AGENTS.md), and [CONTRIBUTING.md](CONTRIBUTING.md). The tables below are the user-facing feature list, not the architecture.
 
+## Field extras (branch `field-extras`)
+
+This branch adds an **RF relay mesh** (multi-hop over the UV-PRO), a **repeater directory**
+(RepeaterBook search with an off-grid saved copy, or a CSV file, pushed straight to a channel),
+and **hold-to-talk key-up** from ATAK. See [docs/FIELD-EXTRAS.md](docs/FIELD-EXTRAS.md). Build on a
+Mac with your local SDKs: `bash tools/build-uvcore-plus.sh`.
+
 ## Features
 
 | Feature | Status | Description |

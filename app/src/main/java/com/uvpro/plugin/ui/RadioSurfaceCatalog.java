@@ -31,7 +31,8 @@ public final class RadioSurfaceCatalog {
             R.id.section_aprs,
             R.id.btn_packet_terminal,
             R.id.packet_terminal_section,
-            R.id.section_initial_channel_setup
+            R.id.section_initial_channel_setup,
+            R.id.section_field_extras
     };
 
     public static final int[] MESH_SECTIONS = {

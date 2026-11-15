@@ -994,6 +994,74 @@ public class UVProRadioControlManager implements BtConnectionManager.RawDataList
         return new ProgramResult(true, "ok");
     }
 
+    // ------------------------------------------------------------------ remote key-up
+
+    private static final int CMD_DO_PROG_FUNC = 66;
+    /** Programmable-function effect that keys the main VFO transmitter (benlink PFEffectType). */
+    private static final int PF_EFFECT_MAIN_PTT = 13;
+
+    /**
+     * Trigger the radio's "main PTT" programmable function remotely (DO_PROG_FUNC). This is the
+     * same effect a side key mapped to Main PTT produces. Whether one press keys until a
+     * second press (toggle) or only momentarily depends on firmware, so callers must confirm
+     * the transmit state with {@link #readIsTransmitting()}.
+     *
+     * @return reply status (0 = success), or -1 when the radio did not answer.
+     */
+    public int triggerMainPttEffect() {
+        if (!btManager.isConnected()) {
+            return -1;
+        }
+        try {
+            CommandReply reply = sendCommandSync(BASIC_GROUP, CMD_DO_PROG_FUNC,
+                    new byte[]{(byte) PF_EFFECT_MAIN_PTT}, 1500);
+            return reply == null ? -1 : reply.status;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return -1;
+        }
+    }
+
+    /**
+     * Read the radio's live transmit flag from GET_HT_STATUS (bit {@code is_in_tx}).
+     *
+     * @return TRUE/FALSE, or null when the status could not be read.
+     */
+    public Boolean readIsTransmitting() {
+        if (!btManager.isConnected()) {
+            return null;
+        }
+        try {
+            CommandReply reply = sendCommandSync(
+                    BASIC_GROUP, CMD_GET_HT_STATUS, new byte[0], 1200);
+            if (reply == null || reply.status != STATUS_SUCCESS
+                    || reply.payload == null || reply.payload.length < 1) {
+                return null;
+            }
+            return (reply.payload[0] & 0x40) != 0;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+    }
+
+    /** Select an externally found repeater (for example from the repeater directory). */
+    public void selectRepeater(RepeaterSpec spec) {
+        if (spec == null) {
+            return;
+        }
+        selectedRepeater = spec;
+        if (selectionListener != null) {
+            selectionListener.onRepeaterSelected(spec);
+        }
+        Log.d(TAG, "Selected repeater from directory: " + spec.summary());
+    }
+
+    /** Build a repeater spec from a tone string such as "100.0", "D023" or "" (none). */
+    public static Object parseToneForSpec(String tone) {
+        return parseToneToken(tone);
+    }
+
     private Boolean queryActiveVfoBFromHtStatus() throws InterruptedException {
         CommandReply htStatusReply = sendCommandSync(
                 BASIC_GROUP, CMD_GET_HT_STATUS, new byte[0], 2500);
@@ -2489,7 +2557,8 @@ public class UVProRadioControlManager implements BtConnectionManager.RawDataList
                 return 0;
             }
             if (tone instanceof Double) {
-                return (int) (((Double) tone) * 100.0);
+                // Math.round: (int) truncation turns 151.4 Hz into 15139 (151.39 Hz).
+                return (int) Math.round(((Double) tone) * 100.0);
             }
             if (tone instanceof Integer) {
                 return (Integer) tone;

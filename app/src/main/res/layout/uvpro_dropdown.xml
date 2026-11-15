@@ -1461,6 +1461,72 @@
 
         </LinearLayout>
 
+        <!-- ==================== FIELD EXTRAS (UV-PRO) ==================== -->
+        <!-- Repeater directory, RF relay mesh and hold-to-talk key-up. -->
+        <LinearLayout
+            android:id="@+id/section_field_extras"
+            android:tag="radio:uvpro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FF2D2D2D"
+            android:padding="12dp"
+            android:layout_marginBottom="8dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="RELAY, REPEATERS AND KEY-UP"
+                android:textColor="#FF00BCD4"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:paddingBottom="4dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingBottom="6dp">
+
+                <Button
+                    android:id="@+id/btn_repeater_directory"
+                    style="@style/UvproPillButton.Beacon"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:text="Repeater Directory"
+                    android:backgroundTint="#FF455A64" />
+
+                <Button
+                    android:id="@+id/btn_relay_mesh"
+                    style="@style/UvproPillButton.Beacon"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Relay Mesh: OFF"
+                    android:backgroundTint="#FF455A64" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_remote_ptt"
+                style="@style/UvproPillButton.Beacon"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:text="HOLD TO TALK"
+                android:textSize="18sp"
+                android:backgroundTint="#FF37474F" />
+
+            <TextView
+                android:id="@+id/text_remote_ptt_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Keys the radio; speak into the radio or its mic. Experimental."
+                android:textColor="#FF888888"
+                android:textSize="11sp"
+                android:paddingTop="4dp" />
+        </LinearLayout>
+
         <!-- radio-surface: shared. Mesh and UV-PRO buttons below are tagged. -->
         <!-- ==================== SETTINGS ==================== -->
         <LinearLayout

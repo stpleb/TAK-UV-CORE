@@ -191,10 +191,26 @@ public class BtConnectionManager {
         this.btAdapter = BluetoothAdapter.getDefaultAdapter();
         registerBondReceiver();
         registerAclReceiver();
+        if (isUvProClassicLink()) {
+            com.uvpro.plugin.relay.RelayMesh relay = com.uvpro.plugin.relay.RelayMesh.get();
+            relay.attachTransport(this);
+            relay.loadPreferences(atakContext);
+        }
+    }
+
+    /**
+     * True for the UV-PRO Bluetooth Classic link. {@link MeshBtConnectionManager} extends this
+     * class for MeshCore BLE, which has its own mesh and must not use the RF relay mesh.
+     */
+    protected final boolean isUvProClassicLink() {
+        return getClass() == BtConnectionManager.class;
     }
 
     /** Release broadcast receivers when the plugin shuts down. */
     public void shutdown() {
+        if (isUvProClassicLink()) {
+            com.uvpro.plugin.relay.RelayMesh.get().detachTransport(this);
+        }
         detachClassicBtAutoConnect();
     }
 
@@ -952,6 +968,26 @@ public class BtConnectionManager {
     }
 
     public boolean sendKissFrame(byte[] ax25Frame) {
+        if (ax25Frame != null && isUvProClassicLink()) {
+            // RF relay mesh: learn our callsign, remember the frame so its relayed echoes are
+            // dropped, and add the RLY-n hop budget when relay is on.
+            ax25Frame = com.uvpro.plugin.relay.RelayMesh.get().prepareOutgoing(ax25Frame);
+        }
+        return sendKissFrameNoRelayPrep(ax25Frame);
+    }
+
+    /**
+     * Transmit a frame relayed for another station. The frame already carries its relay path,
+     * so it skips {@link #sendKissFrame}'s path preparation. Radio Silence still applies.
+     */
+    public boolean sendRelayFrame(byte[] ax25Frame) {
+        if (!isUvProClassicLink()) {
+            return false;
+        }
+        return sendKissFrameNoRelayPrep(ax25Frame);
+    }
+
+    private boolean sendKissFrameNoRelayPrep(byte[] ax25Frame) {
         if (!com.uvpro.plugin.ui.RadioProfile.shows(
                 com.uvpro.plugin.ui.RadioSurfaceCatalog.Role.UVPRO, null)) {
             Log.i(TAG, "TX blocked: UV-PRO hidden by radio profile");
@@ -1077,6 +1113,12 @@ public class BtConnectionManager {
                         byte[][] frames = kissDecoder.decode(data);
                         for (byte[] frame : frames) {
                             Log.d(TAG, "Received AX.25 frame: " + frame.length + " bytes");
+                            if (isUvProClassicLink()
+                                    && !com.uvpro.plugin.relay.RelayMesh.get()
+                                            .acceptInbound(frame)) {
+                                Log.d(TAG, "Relay mesh: dropped duplicate/echo frame");
+                                continue;
+                            }
                             packetRouter.routeIncoming(frame);
                         }
                     } else if (bytesRead == -1) {
