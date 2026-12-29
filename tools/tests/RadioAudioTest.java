@@ -1,5 +1,6 @@
 import com.uvpro.plugin.audio.RadioAudioFramer;
 import com.uvpro.plugin.audio.SbcMonoEncoder;
+import com.uvpro.plugin.audio.VoiceLevel;
 
 /** Off-device checks for the phone-mic audio path: SBC encoder and radio audio packets. */
 public class RadioAudioTest {
@@ -52,6 +53,31 @@ public class RadioAudioTest {
         return at;
     }
 
+    /** Runs the level control over whole audio, one radio packet at a time. */
+    static short[] level(short[] in) {
+        VoiceLevel v = new VoiceLevel();
+        int n = RadioAudioFramer.SAMPLES_PER_PACKET;
+        short[] out = new short[in.length / n * n];
+        for (int at = 0; at < out.length; at += n) {
+            short[] b = java.util.Arrays.copyOfRange(in, at, at + n);
+            v.process(b);
+            System.arraycopy(b, 0, out, at, n);
+        }
+        return out;
+    }
+
+    static int peakAfter(short[] in) {
+        return VoiceLevel.peak(level(in));
+    }
+
+    static int tail(short[] s) {
+        return VoiceLevel.peak(java.util.Arrays.copyOfRange(s, s.length - 6400, s.length));
+    }
+
+    static boolean near(int v, int want) {
+        return Math.abs(v - want) < want / 8;
+    }
+
     public static void main(String[] a) {
         SbcMonoEncoder e = new SbcMonoEncoder();
         for (int i = 0; i < FRAMES.length; i++) {
@@ -95,6 +121,36 @@ public class RadioAudioTest {
         } catch (IllegalArgumentException x) {
             check(true, "");
         }
+ // --- level control
+        check(peakAfter(sine(600, 32000, 32000)) <= VoiceLevel.CEILING, "loud speech stays under the ceiling");
+        int loud = tail(level(sine(600, 32000, 64000)));
+        int normal = tail(level(sine(600, 8000, 64000)));
+        int quiet = tail(level(sine(600, 2200, 128000)));
+        check(near(loud, 16000) && near(normal, 16000) && near(quiet, 16000), "settles near half scale: " + loud + " " + normal + " " + quiet);
+        check(tail(level(sine(600, 120, 128000))) < 400, "background noise is not turned up");
+        // Quiet speech, then a sudden shout: no sample may pass the ceiling.
+        short[] burst = new short[128000];
+        short[] q1 = sine(600, 1500, 64000), l1 = sine(900, 32700, 64000);
+        System.arraycopy(q1, 0, burst, 0, 64000);
+        System.arraycopy(l1, 0, burst, 64000, 64000);
+        check(peakAfter(burst) <= VoiceLevel.CEILING, "sudden shout stays under the ceiling");
+        // Speech, a 2 s pause with faint noise, speech: gain during the pause must not climb.
+        short[] pause = new short[192000];
+        System.arraycopy(sine(600, 6000, 64000), 0, pause, 0, 64000);
+        System.arraycopy(sine(300, 100, 64000), 0, pause, 64000, 64000);
+        System.arraycopy(sine(600, 6000, 64000), 0, pause, 128000, 64000);
+        short[] po = level(pause);
+        int inPause = VoiceLevel.peak(java.util.Arrays.copyOfRange(po, 100000, 127000));
+        check(inPause < 100 * 3.2, "pause stays quiet: " + inPause);
+        // Gain changes must be smooth: a click would be a jump far beyond the tone's own slope.
+        short[] bo = level(burst);
+        int jump = 0;
+        for (int i = 1; i < bo.length; i++) jump = Math.max(jump, Math.abs(bo[i] - bo[i - 1]));
+        check(jump < 24500 * 2 * Math.PI * 900 / 32000 * 1.15, "no clicks: biggest step " + jump);
+        check(VoiceLevel.peak(level(new short[7680])) == 0, "silence stays silent");
+        short[] min = new short[7680];
+        java.util.Arrays.fill(min, Short.MIN_VALUE);
+        check(peakAfter(min) <= VoiceLevel.CEILING, "lowest sample does not overflow");
         System.out.println(p + " passed, " + f + " failed");
         System.exit(f == 0 ? 0 : 1);
     }

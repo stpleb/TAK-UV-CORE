@@ -136,6 +136,8 @@ UV-PRO while held. Talk into the phone.
 - It stops on release, after 30 s (`uvpro_remote_ptt_max_key_seconds`, 5 to 180), when Radio Silence is
   turned on, when the radio disconnects, on any error, and when the panel closes. A watchdog
   closes the audio channel if a stop takes too long.
+- Automatic level control raises quiet speech, holds loud speech below about 75% of full scale and
+  leaves pauses alone, so background noise is not turned up.
 - The microphone is open only while the button is held. ATAK needs microphone permission.
 - Received audio is not played on the phone; listen on the radio.
 - Another app using the radio's audio (for example the BTECH app) must be closed first.
@@ -144,7 +146,8 @@ The first version asked the radio to press its own PTT (GAIA `DO_PROG_FUNC`, Mai
 refused it with status 5 on 2026-12-28. Others found that the two-byte form is accepted but never
 transmits (ben-kuhn/tncd, docs/followups.md), so that command is no longer used.
 
-Code: `radio/RemotePttController`, `audio/SbcMonoEncoder`, `audio/RadioAudioFramer`.
+Code: `radio/RemotePttController`, `audio/VoiceLevel`, `audio/SbcMonoEncoder`,
+`audio/RadioAudioFramer`.
 
 ## Panel layout (console)
 
@@ -177,7 +180,7 @@ needs the maintainer's OK.
 
 ## Tests
 
-`bash tools/run-field-extras-tests.sh` runs 84 off-device checks with a plain JDK:
+`bash tools/run-field-extras-tests.sh` runs 92 off-device checks with a plain JDK:
 
 - Path parsing and rebuilding, including that stock `Ax25Frame.decode` still reads relayed
   frames.
@@ -187,7 +190,7 @@ needs the maintainer's OK.
 - RepeaterBook JSON and error responses, RepeaterBook and CHIRP CSV, tone normalisation,
   filters and distance.
 
-- SBC encoder output against Google libsbc, and the radio audio packets.
+- SBC encoder output against Google libsbc, the radio audio packets, and the voice level control.
 
 ## Field test checklist
 

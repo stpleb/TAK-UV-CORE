@@ -11,7 +11,7 @@ javac -nowarn -d "$OUT" \
   "$SRC/repeater/MiniJson.java" "$SRC/repeater/RepeaterRecord.java" \
   "$SRC/repeater/RepeaterParsers.java" "$SRC/repeater/RepeaterQuery.java" \
   "$SRC/repeater/RegionCatalog.java" \
-  "$SRC/audio/SbcMonoEncoder.java" "$SRC/audio/RadioAudioFramer.java" \
+  "$SRC/audio/SbcMonoEncoder.java" "$SRC/audio/RadioAudioFramer.java" "$SRC/audio/VoiceLevel.java" \
   "$ROOT/tools/tests/RadioAudioTest.java" \
   "$ROOT/tools/tests/RelayMeshTest.java" "$ROOT/tools/tests/RepeaterTest.java"
 java -cp "$OUT" RelayMeshTest

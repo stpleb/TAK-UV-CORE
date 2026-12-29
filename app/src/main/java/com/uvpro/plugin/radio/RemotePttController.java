@@ -16,6 +16,7 @@ import android.util.Log;
 
 import com.uvpro.plugin.audio.RadioAudioFramer;
 import com.uvpro.plugin.audio.SbcMonoEncoder;
+import com.uvpro.plugin.audio.VoiceLevel;
 import com.uvpro.plugin.bluetooth.BtConnectionManager;
 
 import java.io.IOException;
@@ -278,7 +279,9 @@ public final class RemotePttController {
         if (min <= 0) {
             throw new IOException("This phone cannot record at 32 kHz.");
         }
-        AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.MIC,
+        // VOICE_RECOGNITION has no automatic boost, so close speech does not clip in the phone.
+        // VoiceLevel sets the level instead.
+        AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SbcMonoEncoder.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
                 Math.max(min, RadioAudioFramer.SAMPLES_PER_PACKET * 2 * 8));
@@ -309,7 +312,9 @@ public final class RemotePttController {
         OutputStream out = s.socket.getOutputStream();
         long deadline = SystemClock.elapsedRealtime() + maxKeySeconds * 1000L;
         int packets = 0;
-        int peak = 0;
+        int micPeak = 0;
+        int sentPeak = 0;
+        VoiceLevel level = new VoiceLevel();
         Thread confirm = new Thread(() -> confirmTx(s), "UVPro-ConfirmTx");
         confirm.setDaemon(true);
         while (!s.stopping()) {
@@ -333,15 +338,16 @@ public final class RemotePttController {
             if (s.stopping()) {
                 break;
             }
+            micPeak = Math.max(micPeak, VoiceLevel.peak(pcm));
+            level.process(pcm);
+            sentPeak = Math.max(sentPeak, VoiceLevel.peak(pcm));
             out.write(RadioAudioFramer.audioPacket(encoder, pcm));
-            for (short v : pcm) {
-                peak = Math.max(peak, Math.abs((int) v));
-            }
             if (packets++ == 0) {
                 confirm.start();
             }
         }
-        Log.i(TAG, "Sent " + packets * 24 + " ms of audio, mic peak " + peak + " of 32767");
+        Log.i(TAG, "Sent " + packets * 24 + " ms of audio, mic peak " + micPeak
+                + ", sent peak " + sentPeak + " of 32767");
     }
 
     /** Runs beside the audio loop: shows ON AIR once the radio says so, or gives up. */
