@@ -79,7 +79,7 @@ public final class FieldExtrasController {
         }
         this.control = control;
         if (control != null) {
-            ptt = new RemotePttController(btManager, control);
+            ptt = new RemotePttController(mapView.getContext(), btManager, control);
             ptt.setMaxKeySeconds(android.preference.PreferenceManager
                     .getDefaultSharedPreferences(mapView.getContext())
                     .getInt(RemotePttController.PREF_MAX_KEY_SECONDS,
@@ -111,7 +111,7 @@ public final class FieldExtrasController {
         bindHoldToTalk(btnConsoleTx);
     }
 
-    /** Press keys, release unkeys. Used by the footer PTT and the CONTROL tab TX button. */
+    /** Hold to send the phone's mic, release to stop. Used by the footer PTT and the CONTROL tab TX button. */
     @SuppressLint("ClickableViewAccessibility")
     private void bindHoldToTalk(Button button) {
         if (button != null) {
@@ -119,6 +119,10 @@ public final class FieldExtrasController {
                 switch (ev.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         v.setPressed(true);
+                        // A small slide must not scroll the page, which would cancel the hold.
+                        if (v.getParent() != null) {
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                        }
                         if (ptt == null) {
                             toast("Connect the UV-PRO first.");
                         } else {

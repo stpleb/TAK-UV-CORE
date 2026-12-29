@@ -1,32 +1,55 @@
 package com.uvpro.plugin.radio;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothSocket;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
+import com.uvpro.plugin.audio.RadioAudioFramer;
+import com.uvpro.plugin.audio.SbcMonoEncoder;
 import com.uvpro.plugin.bluetooth.BtConnectionManager;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Hold-to-talk key-up of the UV-PRO from ATAK.
+ * Hold to talk: sends the phone's microphone to the UV-PRO, which transmits while audio
+ * arrives.
  *
- * <p>Uses the radio's "main PTT" programmable function over the Bluetooth control link. The
- * radio transmits with its own microphone (or a paired Bluetooth mic); this does not stream
- * phone audio. Every key and unkey is confirmed by reading the radio's transmit flag, and a
- * safety timer always unkeys after a maximum time, so a lost touch event or a dropped
- * Bluetooth packet cannot leave the radio transmitting.</p>
+ * <p>The radio has no working "key up" command (DO_PROG_FUNC with Main PTT is refused or does
+ * nothing). It keys when SBC audio arrives on its second Bluetooth channel, so this opens that
+ * channel on press and closes it on release. The microphone is open only while held.</p>
  *
- * <p>Firmware behaviour of the remote PTT effect is not documented. The controller handles
- * both toggle behaviour (press keys, press again unkeys) and momentary behaviour (radio drops
- * TX by itself) and reports which one it saw.</p>
+ * <p>Transmission stops on release, at the maximum key time, when Radio Silence is turned on,
+ * when the radio disconnects, on any error, and when the panel closes. If a stop does not
+ * finish in time, a watchdog closes the audio channel, which ends the audio.</p>
  */
 public final class RemotePttController {
 
     private static final String TAG = "UVPro.RemotePtt";
-    private static final long CONFIRM_TIMEOUT_MS = 1500;
+    /** The radio's audio service ("BS AOC"). */
+    private static final UUID AUDIO_UUID =
+            UUID.fromString("39144315-32FA-40DB-85ED-FBFEBA2D86E6");
+    /** How long the radio gets to start transmitting once audio is flowing. */
+    private static final long CONFIRM_TX_MS = 3000;
+    private static final long CONFIRM_STOP_MS = 2500;
     private static final long POLL_MS = 150;
+    private static final long STOP_WATCHDOG_MS = 1500;
+    /** Silence sent first (96 ms), so small Bluetooth delays do not break the audio. */
+    private static final int LEAD_PACKETS = 4;
 
     public static final String PREF_MAX_KEY_SECONDS = "uvpro_remote_ptt_max_key_seconds";
     public static final int DEFAULT_MAX_KEY_SECONDS = 30;
@@ -38,6 +61,35 @@ public final class RemotePttController {
         void onPttState(State state, String message);
     }
 
+    /** One press of the button. */
+    private static final class Session {
+        volatile String stopReason;
+        volatile BluetoothSocket socket;
+        volatile boolean finished;
+
+        /** First reason wins. */
+        synchronized void stop(String reason) {
+            if (stopReason == null) {
+                stopReason = reason;
+            }
+        }
+
+        boolean stopping() {
+            return stopReason != null;
+        }
+
+        void closeSocket() {
+            BluetoothSocket s = socket;
+            if (s != null) {
+                try {
+                    s.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private final Context context;
     private final BtConnectionManager btManager;
     private final UVProRadioControlManager control;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -46,14 +98,15 @@ public final class RemotePttController {
         return t;
     });
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Runnable safetyUnkey = this::onSafetyTimeout;
 
     private volatile Listener listener;
     private volatile State state = State.IDLE;
-    private volatile boolean releaseRequested;
+    private volatile Session session;
     private volatile int maxKeySeconds = DEFAULT_MAX_KEY_SECONDS;
 
-    public RemotePttController(BtConnectionManager btManager, UVProRadioControlManager control) {
+    public RemotePttController(Context context, BtConnectionManager btManager,
+                               UVProRadioControlManager control) {
+        this.context = context;
         this.btManager = btManager;
         this.control = control;
     }
@@ -70,133 +123,279 @@ public final class RemotePttController {
         return state;
     }
 
-    /** Finger down on the PTT button. */
+    /** Finger down on the PTT button. Main thread. */
     public void press() {
-        releaseRequested = false;
-        if (state != State.IDLE) {
+        if (session != null) {
             return;
         }
-        if (btManager == null || control == null || !btManager.isConnected()) {
-            notifyState(State.IDLE, "Connect the UV-PRO first.");
+        BluetoothDevice device = btManager == null || control == null
+                ? null : btManager.getConnectedDevice();
+        if (device == null) {
+            setState(State.IDLE, "Connect the UV-PRO first.");
             return;
         }
         if (btManager.isRadioSilenceEnabled()) {
-            notifyState(State.IDLE, "Radio Silence is on. Key-up blocked.");
+            setState(State.IDLE, "Radio Silence is on. Key-up blocked.");
             return;
         }
-        state = State.KEYING;
-        notifyState(State.KEYING, "Keying...");
-        worker.execute(this::doKey);
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            setState(State.IDLE, "Allow the microphone for ATAK in Android settings.");
+            return;
+        }
+        final Session s = new Session();
+        session = s;
+        setState(State.KEYING, "Opening audio to the radio...");
+        // Backstop for the time limit in the audio loop, should that thread be stuck.
+        main.postDelayed(() -> stop(s, "time limit " + maxKeySeconds + " s"),
+                maxKeySeconds * 1000L + 1000L);
+        worker.execute(() -> run(s, device));
     }
 
     /** Finger up (or the touch was cancelled). */
     public void release() {
-        releaseRequested = true;
-        if (state == State.KEYED) {
-            state = State.UNKEYING;
-            notifyState(State.UNKEYING, "Unkeying...");
-            worker.execute(() -> doUnkey("released"));
-        }
-        // When still KEYING, doKey() sees releaseRequested and unkeys right after.
+        stop(session, "released");
     }
 
-    /** Unkey immediately, for example when the panel closes or the radio disconnects. */
+    /** Stop now, for example when the panel closes or the radio disconnects. */
     public void forceRelease() {
-        releaseRequested = true;
-        if (state == State.KEYED || state == State.KEYING) {
-            worker.execute(() -> doUnkey("stopped"));
+        stop(session, "stopped");
+    }
+
+    private void stop(final Session s, String reason) {
+        if (s == null || s.finished) {
+            return;
+        }
+        s.stop(reason);
+        main.postDelayed(() -> {
+            if (!s.finished) {
+                Log.w(TAG, "Stop is taking too long; closing the audio channel");
+                s.closeSocket();
+            }
+        }, STOP_WATCHDOG_MS);
+    }
+
+    // ------------------------------------------------------------------ worker thread
+
+    private void run(Session s, BluetoothDevice device) {
+        AudioRecord mic = null;
+        boolean sentAudio = false;
+        String result;
+        try {
+            if (Boolean.TRUE.equals(control.readIsTransmitting())) {
+                throw new IOException("Radio is already transmitting. Not keying.");
+            }
+            if (!s.stopping()) {
+                connect(s, device);
+            }
+            if (!s.stopping()) {
+                mic = openMic();
+            }
+            if (!s.stopping()) {
+                sentAudio = true;
+                talk(s, mic);
+            }
+            result = sentAudio ? "Stopped (" + s.stopReason + ")."
+                    : "Released before the radio was ready. Hold until it says ON AIR.";
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "Hold to talk failed", e);
+            // Closing the socket is how the watchdog stops a stuck write; that is not a fault.
+            result = s.stopping() && sentAudio ? "Stopped (" + s.stopReason + ")."
+                    : e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        } finally {
+            s.stop("ended");
+            closeMic(mic);
+        }
+        if (sentAudio) {
+            setState(State.UNKEYING, "Stopping...");
+            // Ask the radio to stop, then close the channel whatever happened.
+            sendQuietly(s, RadioAudioFramer.endPacket());
+            Boolean tx = waitForTx(false);
+            s.closeSocket();
+            if (Boolean.TRUE.equals(tx)) {
+                tx = waitForTx(false);
+            }
+            if (Boolean.TRUE.equals(tx)) {
+                Log.e(TAG, "Radio still reports transmit after the audio channel closed");
+                result = "WARNING: radio may still be transmitting. Turn the radio off to stop.";
+            } else if (tx == null && btManager.isConnected()) {
+                result += " Could not confirm the radio stopped; check it.";
+            }
+        } else {
+            s.closeSocket();
+        }
+        s.finished = true;
+        session = null;
+        setState(State.IDLE, result);
+    }
+
+    /** Opens the audio channel. Only the radio's audio service is tried, never other channels. */
+    @SuppressLint("MissingPermission")
+    private void connect(Session s, BluetoothDevice device) throws IOException {
+        IOException last = null;
+        for (int attempt = 0; attempt < 2 && !s.stopping(); attempt++) {
+            BluetoothSocket socket = attempt == 0
+                    ? device.createInsecureRfcommSocketToServiceRecord(AUDIO_UUID)
+                    : device.createRfcommSocketToServiceRecord(AUDIO_UUID);
+            s.socket = socket;
+            try {
+                socket.connect();
+                Log.i(TAG, "Audio channel open (" + (attempt == 0 ? "insecure" : "secure") + ")");
+                drain(socket);
+                return;
+            } catch (IOException e) {
+                last = e;
+                s.closeSocket();
+            }
+        }
+        if (last != null && !s.stopping()) {
+            throw new IOException("Could not open audio to the radio. Close other radio apps "
+                    + "and try again.", last);
         }
     }
 
-    private void doKey() {
-        Boolean before = control.readIsTransmitting();
-        if (Boolean.TRUE.equals(before)) {
-            state = State.IDLE;
-            notifyState(State.IDLE, "Radio is already transmitting. Not keying.");
-            return;
-        }
-        int status = control.triggerMainPttEffect();
-        if (status != 0) {
-            state = State.IDLE;
-            notifyState(State.IDLE, status < 0
-                    ? "No reply from radio to key-up command."
-                    : String.format(java.util.Locale.US,
-                    "Radio refused key-up (status 0x%02X). Firmware may not support it.", status));
-            return;
-        }
-        boolean keyed = waitForTx(true);
-        if (!keyed) {
-            state = State.IDLE;
-            notifyState(State.IDLE, "Radio accepted the command but did not transmit. "
-                    + "Check the channel allows TX.");
-            return;
-        }
-        state = State.KEYED;
-        main.postDelayed(safetyUnkey, maxKeySeconds * 1000L);
-        notifyState(State.KEYED, "TRANSMITTING - talk into the radio");
-        if (releaseRequested) {
-            state = State.UNKEYING;
-            doUnkey("released");
-        }
+    /** The radio also sends received audio here. Discard it so the link cannot fill up. */
+    private static void drain(BluetoothSocket socket) {
+        Thread t = new Thread(() -> {
+            byte[] buf = new byte[2048];
+            try {
+                InputStream in = socket.getInputStream();
+                while (in.read(buf) >= 0) {
+                    // discard
+                }
+            } catch (IOException ignored) {
+                // closed
+            }
+        }, "UVPro-AudioDrain");
+        t.setDaemon(true);
+        t.start();
     }
 
-    private void doUnkey(String reason) {
-        main.removeCallbacks(safetyUnkey);
-        if (state == State.IDLE) {
-            return; // already unkeyed (for example key-up failed, or doKey released it)
+    @SuppressLint("MissingPermission")
+    private static AudioRecord openMic() throws IOException {
+        int min = AudioRecord.getMinBufferSize(SbcMonoEncoder.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        if (min <= 0) {
+            throw new IOException("This phone cannot record at 32 kHz.");
         }
-        Boolean tx = control.readIsTransmitting();
-        if (Boolean.FALSE.equals(tx)) {
-            state = State.IDLE;
-            notifyState(State.IDLE, "Radio had already stopped transmitting "
-                    + "(momentary key-up on this firmware).");
+        AudioRecord mic = new AudioRecord(MediaRecorder.AudioSource.MIC,
+                SbcMonoEncoder.SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                Math.max(min, RadioAudioFramer.SAMPLES_PER_PACKET * 2 * 8));
+        if (mic.getState() == AudioRecord.STATE_INITIALIZED) {
+            mic.startRecording();
+            if (mic.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                return mic;
+            }
+        }
+        mic.release();
+        throw new IOException("Microphone is not available. Another app may be using it.");
+    }
+
+    private static void closeMic(AudioRecord mic) {
+        if (mic == null) {
             return;
         }
-        for (int attempt = 0; attempt < 2; attempt++) {
-            control.triggerMainPttEffect();
-            if (waitForTx(false)) {
-                state = State.IDLE;
-                notifyState(State.IDLE, "Unkeyed (" + reason + ").");
+        try {
+            mic.stop();
+        } catch (IllegalStateException ignored) {
+        }
+        mic.release();
+    }
+
+    private void talk(Session s, AudioRecord mic) throws IOException {
+        SbcMonoEncoder encoder = new SbcMonoEncoder();
+        short[] pcm = new short[RadioAudioFramer.SAMPLES_PER_PACKET];
+        OutputStream out = s.socket.getOutputStream();
+        long deadline = SystemClock.elapsedRealtime() + maxKeySeconds * 1000L;
+        int packets = 0;
+        int peak = 0;
+        Thread confirm = new Thread(() -> confirmTx(s), "UVPro-ConfirmTx");
+        confirm.setDaemon(true);
+        while (!s.stopping()) {
+            if (packets >= LEAD_PACKETS) {
+                int have = 0;
+                while (have < pcm.length && !s.stopping()) {
+                    int n = mic.read(pcm, have, pcm.length - have);
+                    if (n <= 0) {
+                        throw new IOException("Microphone stopped (" + n + ").");
+                    }
+                    have += n;
+                }
+            }
+            if (btManager.isRadioSilenceEnabled()) {
+                s.stop("Radio Silence");
+            } else if (!btManager.isConnected()) {
+                s.stop("radio disconnected");
+            } else if (SystemClock.elapsedRealtime() >= deadline) {
+                s.stop("time limit " + maxKeySeconds + " s");
+            }
+            if (s.stopping()) {
+                break;
+            }
+            out.write(RadioAudioFramer.audioPacket(encoder, pcm));
+            for (short v : pcm) {
+                peak = Math.max(peak, Math.abs((int) v));
+            }
+            if (packets++ == 0) {
+                confirm.start();
+            }
+        }
+        Log.i(TAG, "Sent " + packets * 24 + " ms of audio, mic peak " + peak + " of 32767");
+    }
+
+    /** Runs beside the audio loop: shows ON AIR once the radio says so, or gives up. */
+    private void confirmTx(Session s) {
+        long until = SystemClock.elapsedRealtime() + CONFIRM_TX_MS;
+        while (!s.stopping() && SystemClock.elapsedRealtime() < until) {
+            if (Boolean.TRUE.equals(control.readIsTransmitting())) {
+                synchronized (s) {
+                    if (!s.stopping()) {
+                        setState(State.KEYED, "ON AIR - talk into the phone");
+                    }
+                }
                 return;
             }
+            SystemClock.sleep(POLL_MS);
         }
-        state = State.IDLE;
-        Log.e(TAG, "Radio may still be transmitting after unkey attempts");
-        notifyState(State.IDLE, "WARNING: radio may still be transmitting. "
-                + "Press PTT on the radio to stop.");
+        stop(s, "the radio did not transmit; check the channel allows TX");
     }
 
-    private void onSafetyTimeout() {
-        if (state == State.KEYED) {
-            state = State.UNKEYING;
-            notifyState(State.UNKEYING, "Max key time reached. Unkeying...");
-            worker.execute(() -> doUnkey("timeout after " + maxKeySeconds + " s"));
+    private void sendQuietly(Session s, byte[] packet) {
+        try {
+            s.socket.getOutputStream().write(packet);
+        } catch (IOException | RuntimeException e) {
+            Log.w(TAG, "End marker not sent: " + e.getMessage());
         }
     }
 
-    /** Poll the transmit flag until it equals {@code wanted} or the confirm timeout passes. */
-    private boolean waitForTx(boolean wanted) {
-        long deadline = System.currentTimeMillis() + CONFIRM_TIMEOUT_MS;
-        while (System.currentTimeMillis() < deadline) {
-            Boolean tx = control.readIsTransmitting();
-            if (tx != null && tx == wanted) {
-                return true;
+    /**
+     * Polls the radio's transmit flag until it equals {@code wanted}.
+     *
+     * @return the last value read, or null when the radio never answered.
+     */
+    private Boolean waitForTx(boolean wanted) {
+        long until = SystemClock.elapsedRealtime() + CONFIRM_STOP_MS;
+        Boolean tx = null;
+        while (SystemClock.elapsedRealtime() < until && btManager.isConnected()) {
+            Boolean now = control.readIsTransmitting();
+            if (now != null) {
+                tx = now;
+                if (now == wanted) {
+                    return tx;
+                }
             }
-            try {
-                Thread.sleep(POLL_MS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return false;
-            }
+            SystemClock.sleep(POLL_MS);
         }
-        return false;
+        return tx;
     }
 
-    private void notifyState(final State s, final String message) {
-        Log.i(TAG, s + ": " + message);
+    private void setState(final State st, final String message) {
+        state = st;
+        Log.i(TAG, st + ": " + message);
         final Listener l = listener;
         if (l != null) {
-            main.post(() -> l.onPttState(s, message));
+            main.post(() -> l.onPttState(st, message));
         }
     }
 

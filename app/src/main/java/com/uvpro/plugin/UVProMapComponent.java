@@ -2490,7 +2490,17 @@ try {
             public void run() {
                 long nextMs = STARTUP_POSITION_POLL_MS;
                 try {
-                    if (forceFirstPostConnectBeacon) {
+                    if (isBeaconRadioSilent()) {
+                        // Skip this beacon. Retrying it would send the position the moment
+                        // Radio Silence is turned off.
+                        Log.d(TAG, "Beacon skipped: Radio Silence is on");
+                        if (forceFirstPostConnectBeacon && dropDownReceiver != null) {
+                            dropDownReceiver.appendPluginLog(
+                                    "Startup beacon skipped — Radio Silence is on");
+                        }
+                        forceFirstPostConnectBeacon = false;
+                        nextMs = getBeaconTimerDelayMs();
+                    } else if (forceFirstPostConnectBeacon) {
                         if (!hasValidSelfPosition()) {
                             Log.d(TAG, "Startup beacon delayed — waiting for valid self marker position");
                         } else if (sendBeaconIfConnected(true)) {
@@ -2647,6 +2657,11 @@ try {
         } catch (Exception e) {
             Log.w(TAG, "Smart Beacon v21 migration failed: " + e.getMessage());
         }
+    }
+
+    private boolean isBeaconRadioSilent() {
+        BtConnectionManager transport = resolveBeaconTransportManager();
+        return transport != null && transport.isRadioSilenceEnabled();
     }
 
     private boolean sendBeaconIfConnected(boolean forceImmediate) {

@@ -1707,6 +1707,16 @@ public class UVProDropDownReceiver extends DropDownReceiver
                     }
 
                     @Override
+                    public boolean isRadioSilent() {
+                        return isRadioSilenceEnabled();
+                    }
+
+                    @Override
+                    public void setRadioSilent(boolean silent) {
+                        applyRadioSilence(silent);
+                    }
+
+                    @Override
                     public void stepChannel(int delta) {
                         stepActiveChannel(delta);
                     }
@@ -1741,13 +1751,7 @@ public class UVProDropDownReceiver extends DropDownReceiver
                             "Long press to toggle Radio Silence.",
                             Toast.LENGTH_SHORT).show());
             btnRadioSilence.setOnLongClickListener(v -> {
-                boolean enabled = !isRadioSilenceEnabled();
-                setRadioSilenceOnBothTransports(enabled);
-                updateRadioSilenceButtonUi();
-                refreshChannelGridAsync();
-                appendLog(enabled
-                        ? "Radio Silence ON: RF TX/ACKs blocked; control and RX active."
-                        : "Radio Silence OFF: RF TX restored.");
+                applyRadioSilence(!isRadioSilenceEnabled());
                 return true;
             });
         }
@@ -8603,6 +8607,16 @@ public class UVProDropDownReceiver extends DropDownReceiver
     private boolean isRadioSilenceEnabled() {
         return (btManager != null && btManager.isRadioSilenceEnabled())
                 || (meshBtManager != null && meshBtManager.isRadioSilenceEnabled());
+    }
+
+    /** Radio Silence button and the console's TX switch. */
+    private void applyRadioSilence(boolean enabled) {
+        setRadioSilenceOnBothTransports(enabled);
+        updateRadioSilenceButtonUi();
+        refreshChannelGridAsync();
+        appendLog(enabled
+                ? "Radio Silence ON: RF TX/ACKs blocked; control and RX active."
+                : "Radio Silence OFF: RF TX restored.");
     }
 
     /** One button covers both radios. Each manager keeps its own flag. */

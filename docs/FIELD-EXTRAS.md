@@ -124,24 +124,27 @@ JSON, RepeaterBook CSV, CHIRP CSV), `RepeaterQuery` (filters and distance), `Reg
 (RepeaterBook `state_id` values), `RepeaterDirectoryDialog` (UI), `MiniJson`.
 `UVProRadioControlManager.selectRepeater()` feeds the existing load flow.
 
-## 3. Hold-to-talk key-up
+## 3. Hold to talk
 
-A large **HOLD TO TALK** button keys the UV-PRO from ATAK. Talk into the radio or its paired
-Bluetooth mic. This does not send phone audio.
+**PTT** (footer) and the round **TX** button (radio control) send the phone's microphone to the
+UV-PRO while held. Talk into the phone.
 
-- It uses the radio's "Main PTT" programmable function over Bluetooth (GAIA `DO_PROG_FUNC`,
-  effect 13).
-- Every key and unkey is checked against the radio's live transmit flag. The status line says
-  what happened.
-- A safety timer always unkeys after 30 s
-  (`uvpro_remote_ptt_max_key_seconds`, 5 to 180).
-- Closing the panel, or losing the radio connection, unkeys.
-- Radio Silence blocks it.
+- The radio transmits while audio arrives on its second Bluetooth channel (service
+  `39144315-32FA-40DB-85ED-FBFEBA2D86E6`). Audio is 32 kHz mono SBC in `7E 00 ... 7E` packets, ended by
+  a `7E 01 ... 7E` packet.
+- Wait for **ON AIR** before talking. It shows only once the radio reports that it is transmitting.
+- It stops on release, after 30 s (`uvpro_remote_ptt_max_key_seconds`, 5 to 180), when Radio Silence is
+  turned on, when the radio disconnects, on any error, and when the panel closes. A watchdog
+  closes the audio channel if a stop takes too long.
+- The microphone is open only while the button is held. ATAK needs microphone permission.
+- Received audio is not played on the phone; listen on the radio.
+- Another app using the radio's audio (for example the BTECH app) must be closed first.
 
-**Experimental.** The remote PTT effect is not documented by BTECH. The controller handles
-both behaviours it might have: toggle (press keys, press again unkeys) and momentary (the
-radio drops TX by itself). If your firmware refuses the command, the status line says so and
-nothing transmits. If you ever see "radio may still be transmitting", press PTT on the radio.
+The first version asked the radio to press its own PTT (GAIA `DO_PROG_FUNC`, Main PTT). A UV-PRO
+refused it with status 5 on 2026-12-28. Others found that the two-byte form is accepted but never
+transmits (ben-kuhn/tncd, docs/followups.md), so that command is no longer used.
+
+Code: `radio/RemotePttController`, `audio/SbcMonoEncoder`, `audio/RadioAudioFramer`.
 
 ## Panel layout (console)
 
@@ -150,7 +153,7 @@ The UV-CORE panel is a console instead of one long scroll:
 - **Header:** logo, title, link dot, CONNECT/DISCONNECT, CH, RPT, APRS (MESH when MeshCore is
   on), radio control and settings.
 - **Home (net list):** channel card (A/B channel, RX/TX frequency, battery, ENC / MODE / CTRL),
-  RADIOS with the TX switch and relay mesh, and stations heard over RF from the relay node
+  RADIOS with the TX switch (TX OFF is Radio Silence) and relay mesh, and stations heard over RF from the relay node
   table.
 - **Pages with BACK:** Channel, Repeaters, APRS, MeshCore, Beacon, Log and All settings. Radio
   control is a full-panel card with channel up/down, frequency, a round hold-to-talk button and
@@ -174,7 +177,7 @@ needs the maintainer's OK.
 
 ## Tests
 
-`bash tools/run-field-extras-tests.sh` runs 68 off-device checks with a plain JDK:
+`bash tools/run-field-extras-tests.sh` runs 84 off-device checks with a plain JDK:
 
 - Path parsing and rebuilding, including that stock `Ax25Frame.decode` still reads relayed
   frames.
@@ -184,6 +187,8 @@ needs the maintainer's OK.
 - RepeaterBook JSON and error responses, RepeaterBook and CHIRP CSV, tone normalisation,
   filters and distance.
 
+- SBC encoder output against Google libsbc, and the radio audio packets.
+
 ## Field test checklist
 
 Not yet tested on a radio. Before relying on it:
@@ -192,13 +197,15 @@ Not yet tested on a radio. Before relying on it:
    Put A and C out of direct range with B in the middle. Check that A and C see each other at
    1 hop via B, and that chat works both ways.
 2. Repeat with B on relay off, and confirm A and C lose each other.
-3. Key-up: hold for 3 s, release, and confirm on a second radio that you were heard and that
-   TX stopped. Note whether the status said toggle or momentary.
+3. Hold to talk: hold until ON AIR, speak, release. Confirm on a second radio that you were heard
+   clearly and that TX stopped.
 4. Repeater directory: load a local repeater with a tone, then check the channel on the radio
    screen (RX, TX, offset, tone).
 
 ## Credits
 
-Benshi radio protocol knowledge from benlink (Kyle Husmann, MIT) and HTCommander (Ylian
+Benshi radio protocol knowledge from benlink (Kyle Husmann, Apache-2.0) and HTCommander (Ylian
 Saint-Hilaire, Apache-2.0). RepeaterBook `state_id` values from the RepeaterBook Python client
-(MIT). No code was copied from those projects.
+(MIT). The SBC encoder (`audio/SbcMonoEncoder`) is a Java
+port of HTCommander's, itself after Google libsbc; both are Apache-2.0 (`docs/licenses/Apache-2.0.txt`). The
+audio packet format is also from benlink and HTCommander.

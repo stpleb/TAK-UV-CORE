@@ -1795,6 +1795,11 @@ public class BtConnectionManager {
         return (System.currentTimeMillis() - last) <= window;
     }
 
+    /** The connected radio, or null. */
+    public BluetoothDevice getConnectedDevice() {
+        return connected.get() ? lastDevice : null;
+    }
+
     public String getConnectedDeviceName() {
         if (!connected.get()) return null;
         if (lastDevice != null) {

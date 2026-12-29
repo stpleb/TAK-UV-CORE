@@ -132,10 +132,11 @@ public final class SettingsPopup {
 
         // ---- Radio settings
         LinearLayout radio = section(body, "Radio Settings");
-        toggleRow(radio, "UV-PRO Transmit:", "switch_uvpro_transmit",
-                "Sends ATAK positions, markers and chat over the UV-PRO.");
-        toggleRow(radio, "MeshCore Transmit:", "switch_mesh_transmit",
-                "Sends ATAK traffic over the MeshCore companion radio.");
+        toggleRow(radio, "Use UV-PRO:", "switch_uvpro_transmit",
+                "Chooses the UV-PRO for ATAK traffic. This does not stop transmitting; "
+                        + "use TX on the main screen for that.");
+        toggleRow(radio, "Use MeshCore:", "switch_mesh_transmit",
+                "Chooses the MeshCore radio for ATAK traffic.");
         toggleRow(radio, "Wi-Fi Transmit:", "switch_wifi_transmit",
                 "Relays radio traffic to the TAK network over Wi-Fi.");
         toggleRow(radio, "Augment GPS from Radio:", "switch_augment_gps_from_radio",

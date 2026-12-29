@@ -994,33 +994,7 @@ public class UVProRadioControlManager implements BtConnectionManager.RawDataList
         return new ProgramResult(true, "ok");
     }
 
-    // ------------------------------------------------------------------ remote key-up
-
-    private static final int CMD_DO_PROG_FUNC = 66;
-    /** Programmable-function effect that keys the main VFO transmitter (benlink PFEffectType). */
-    private static final int PF_EFFECT_MAIN_PTT = 13;
-
-    /**
-     * Trigger the radio's "main PTT" programmable function remotely (DO_PROG_FUNC). This is the
-     * same effect a side key mapped to Main PTT produces. Whether one press keys until a
-     * second press (toggle) or only momentarily depends on firmware, so callers must confirm
-     * the transmit state with {@link #readIsTransmitting()}.
-     *
-     * @return reply status (0 = success), or -1 when the radio did not answer.
-     */
-    public int triggerMainPttEffect() {
-        if (!btManager.isConnected()) {
-            return -1;
-        }
-        try {
-            CommandReply reply = sendCommandSync(BASIC_GROUP, CMD_DO_PROG_FUNC,
-                    new byte[]{(byte) PF_EFFECT_MAIN_PTT}, 1500);
-            return reply == null ? -1 : reply.status;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return -1;
-        }
-    }
+    // ------------------------------------------------------------------ transmit state
 
     /**
      * Read the radio's live transmit flag from GET_HT_STATUS (bit {@code is_in_tx}).
@@ -2215,6 +2189,11 @@ public class UVProRadioControlManager implements BtConnectionManager.RawDataList
         return ((payload[2] & 0x0F) << 2) | ((payload[3] >> 6) & 0x03);
     }
 
+    /** False for 0 and for erased memory; every band these radios cover is below 1 GHz. */
+    private static boolean isChannelFrequency(int hz) {
+        return hz > 0 && hz < 1_000_000_000;
+    }
+
     private static ChannelSummary parseChannelSummary(byte[] payload, int fallbackChannelId) {
         // Keep the UI slot order deterministic: slot index drives channel identity.
         int channelId = Math.max(0, fallbackChannelId);
@@ -2236,14 +2215,17 @@ public class UVProRadioControlManager implements BtConnectionManager.RawDataList
                          : TX_POWER_LOW;
         int txToneRaw = ((payload[9] & 0xFF) << 8) | (payload[10] & 0xFF);
         int rxToneRaw = ((payload[11] & 0xFF) << 8) | (payload[12] & 0xFF);
-        String name = decodeChannelName(payload);
+        // Never-programmed slots can hold erased memory (about 1073 MHz). Report them as empty.
+        boolean txValid = isChannelFrequency(txFreqHz);
+        boolean rxValid = isChannelFrequency(rxFreqHz);
+        boolean empty = !txValid && !rxValid;
         return new ChannelSummary(
                 channelId,
-                name,
-                rxFreqHz <= 0 ? 0.0 : (rxFreqHz / 1_000_000.0),
-                txFreqHz <= 0 ? 0.0 : (txFreqHz / 1_000_000.0),
-                decodeTone(txToneRaw),
-                decodeTone(rxToneRaw),
+                empty ? "" : decodeChannelName(payload),
+                rxValid ? rxFreqHz / 1_000_000.0 : 0.0,
+                txValid ? txFreqHz / 1_000_000.0 : 0.0,
+                empty ? null : decodeTone(txToneRaw),
+                empty ? null : decodeTone(rxToneRaw),
                 scanEnabled,
                 muted,
                 wideBandwidth,

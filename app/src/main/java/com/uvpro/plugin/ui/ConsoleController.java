@@ -61,6 +61,11 @@ public final class ConsoleController {
         /** True when VFO B is the active (transmit) side. */
         boolean activeIsB();
 
+        /** True when Radio Silence blocks every transmission. */
+        boolean isRadioSilent();
+
+        void setRadioSilent(boolean silent);
+
         /** Step the active VFO up (+1) or down (-1); the receiver guards armed modes. */
         void stepChannel(int delta);
 
@@ -108,7 +113,7 @@ public final class ConsoleController {
     private TextView srcUvStatus, srcMeshStatus, srcPtt, srcConsoleTx;
     private View srcUvSection, srcMeshSection;
     private View srcScan, srcDisconnect, srcMeshScan, srcMeshDisconnect;
-    private CompoundButton srcEncryption, srcUvTransmit;
+    private CompoundButton srcEncryption;
 
     // Console views
     private View subheader;
@@ -180,7 +185,6 @@ public final class ConsoleController {
         srcMeshScan = root.findViewById(ids.id("btn_mesh_scan"));
         srcMeshDisconnect = root.findViewById(ids.id("btn_mesh_disconnect"));
         srcEncryption = compound(root.findViewById(ids.id("switch_encryption")));
-        srcUvTransmit = compound(root.findViewById(ids.id("switch_uvpro_transmit")));
 
         vfoA = root.findViewById(ids.id("console_vfo_a"));
         vfoB = root.findViewById(ids.id("console_vfo_b"));
@@ -213,8 +217,9 @@ public final class ConsoleController {
         click(ids, "console_radios_menu",
                 () -> RelayMeshDialog.show(MapView.getMapView().getContext()));
         click(ids, "console_toggle_tx", () -> {
-            if (srcUvTransmit != null) {
-                srcUvTransmit.performClick();
+            // TX OFF is Radio Silence: no beacons, chat, relaying or PTT.
+            if (radioHost != null) {
+                radioHost.setRadioSilent(!radioHost.isRadioSilent());
                 refreshNetList();
             }
         });
@@ -576,7 +581,7 @@ public final class ConsoleController {
             setText(chipMode, mode, color);
         }
         if (toggleTx != null) {
-            boolean on = srcUvTransmit != null && srcUvTransmit.isChecked();
+            boolean on = radioHost == null || !radioHost.isRadioSilent();
             setText(toggleTx, on ? "TX  ■ ON" : "TX  □ OFF", on ? GREEN : GREY);
         }
     }
